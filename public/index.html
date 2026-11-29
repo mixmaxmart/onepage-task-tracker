@@ -593,6 +593,11 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
 #sideProj .sgroup.empty{display:none}#sideProj.dnd .sgroup.empty{display:block;order:1}#sideProj.dnd .sgroup.empty ul.snav{min-height:32px;border:1px dashed var(--line,rgba(255,255,255,.12));border-radius:8px}
 #sideProj li.dragging .sitem{background:var(--pill);color:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.25)}#sideProj.dnd .sitem{cursor:grabbing}.shead.drop{color:var(--fg);background:var(--hover)}
 #addform,#ideaform{display:none}
+.menu .mtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.menu .mtabs button{display:grid;place-items:center;grid-template-columns:none;padding:9px 0}
+.menu .mtabs button[aria-checked="true"]{background:var(--pill);box-shadow:inset 0 0 0 1px var(--line)}
+.menu .submenu button{grid-template-columns:minmax(0,1fr) 14px}.menu .submenu button>span:first-child:empty{display:none}
+.menu .mico{color:var(--muted);justify-self:center}.menu .del .mico{color:currentColor}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -1186,6 +1191,9 @@ async function setStatus(id,s){
 let menuEl=null;
 function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
 const ESTS=[15,30,60,120,240,360,480,0];
+// Иконки пунктов контекстного меню: Nucleo UI glyph-duo 18px.
+const MICO={"due": "<path d=\"m1.5,5.5v8.25c0,1.5186,1.2307,2.75,2.75,2.75h9.5c1.5193,0,2.75-1.2314,2.75-2.75V5.5H1.5Z\" fill=\"currentColor\" fill-rule=\"evenodd\" opacity=\".4\" stroke-width=\"0\" data-color=\"color-2\"></path><path d=\"m6.5,1.25c0-.4142-.3358-.75-.75-.75s-.75.3358-.75.75v1.25h-.75c-1.5192,0-2.75,1.2308-2.75,2.75v1.25h15v-1.25c0-1.5192-1.2308-2.75-2.75-2.75h-.75v-1.25c0-.4142-.3358-.75-.75-.75s-.75.3358-.75.75v1.25h-5v-1.25Z\" fill-rule=\"evenodd\" stroke-width=\"0\" fill=\"currentColor\"></path>", "type": "<path opacity=\"0.4\" d=\"M10 16.6704C9.2959 16.6704 8.5918 16.4023 8.0557 15.8662L2.3057 10.1162C1.7862 9.5967 1.5 8.90621 1.5 8.17191V3.25C1.5 2.2852 2.2852 1.5 3.25 1.5H8.1719C8.9063 1.5 9.5967 1.78609 10.1162 2.30569L15.8662 8.05569C16.9385 9.12799 16.9385 10.8721 15.8662 11.9444L11.9443 15.8663C11.4082 16.4024 10.7041 16.6704 10 16.6704Z\" fill=\"currentColor\" data-color=\"color-2\"></path> <path d=\"M6.25 7.5C6.94036 7.5 7.5 6.94036 7.5 6.25C7.5 5.55964 6.94036 5 6.25 5C5.55964 5 5 5.55964 5 6.25C5 6.94036 5.55964 7.5 6.25 7.5Z\" fill=\"currentColor\"></path>", "est": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M1 9C1 4.58179 4.58179 1 9 1C13.4182 1 17 4.58179 17 9C17 13.4182 13.4182 17 9 17C4.58179 17 1 13.4182 1 9Z\" fill=\"currentColor\" fill-opacity=\"0.4\" data-color=\"color-2\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M9 4C9.41421 4 9.75 4.33579 9.75 4.75V8.60704L12.6769 10.6334C13.0175 10.8691 13.1024 11.3363 12.8666 11.6769C12.6309 12.0175 12.1637 12.1024 11.8231 11.8666L8.57309 9.61664C8.37074 9.47656 8.25 9.24611 8.25 9V4.75C8.25 4.33579 8.58579 4 9 4Z\" fill=\"currentColor\"></path>", "del": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M12.5303 11.4697C12.2374 11.1768 11.7626 11.1768 11.4697 11.4697C11.1768 11.7626 11.1768 12.2374 11.4697 12.5303L12.9393 14L11.4697 15.4697C11.1768 15.7626 11.1768 16.2374 11.4697 16.5303C11.7626 16.8232 12.2374 16.8232 12.5303 16.5303L14 15.0607L15.4697 16.5303C15.7626 16.8232 16.2374 16.8232 16.5303 16.5303C16.8232 16.2374 16.8232 15.7626 16.5303 15.4697L15.0607 14L16.5303 12.5303C16.8232 12.2374 16.8232 11.7626 16.5303 11.4697C16.2374 11.1768 15.7626 11.1768 15.4697 11.4697L14 12.9393L12.5303 11.4697Z\" fill=\"currentColor\"></path> <path d=\"M8.99999 9C6.14167 9 3.69058 10.7157 2.60517 13.1674C2.05162 14.4186 2.74425 15.8317 4.01259 16.2313C5.29503 16.6354 6.99283 17 8.99999 17C9.33191 17 9.65537 16.99 9.96989 16.9716C9.56951 16.135 9.71588 15.1021 10.409 14.409L10.818 14L10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409C10.89 9.92806 11.5345 9.71036 12.1635 9.75591C11.2142 9.27266 10.1394 9 8.99999 9Z\" fill=\"currentColor\" fill-opacity=\"0.4\" data-color=\"color-2\"></path> <path d=\"M9 7.50049C10.7952 7.50049 12.25 6.04543 12.25 4.25049C12.25 2.45554 10.7952 1.00049 9 1.00049C7.20482 1.00049 5.75 2.45554 5.75 4.25049C5.75 6.04543 7.20482 7.50049 9 7.50049Z\" fill=\"currentColor\" fill-opacity=\"0.4\" data-color=\"color-2\"></path>"};
+const mico=k=>`<svg class="mico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${MICO[k]}</svg>`;
 function openMenu(id,x,y,kind="task"){
   closeMenu();const isI=kind==="idea",t=isI?ideas.find(z=>z.id===id):tasks.find(z=>z.id===id);if(!t||!db)return;const cur=isI?"":st(t);
   const curTy=isI?bType(t.type):(TYPES.some(x=>x[0]===t.type)?t.type:"");
@@ -1194,7 +1202,7 @@ function openMenu(id,x,y,kind="task"){
   menuAt={x:scrollX,y:scrollY,w:innerWidth,h:innerHeight};
   menuEl=document.createElement("div");menuEl.className="menu";menuEl.setAttribute("role","menu");
   menuEl.innerHTML=isI?tyOpts().map(tyBtn).join("")+`<hr><button role="menuitem" data-idone="${t.done?"0":"1"}"><span class="si ${t.done?"todo":"done"}"></span><span>${t.done?"Reopen":"Done"}</span><span></span></button>`
-    :ST.map(([k,l])=>`<button role="menuitem" data-s="${k}"><span class="si ${k}"></span><span>${l}</span><span class="ck">${k===cur?"✓":""}</span></button>`).join("")+`<hr><button role="menuitem" class="hassub" data-sub="due" aria-haspopup="menu" aria-expanded="false"><span></span><span>Move to</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="type" aria-haspopup="menu" aria-expanded="false"><span></span><span>Type</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="est" aria-haspopup="menu" aria-expanded="false"><span></span><span>Estimate</span><span class="ck">›</span></button><hr><button role="menuitem" class="del" data-s="removed"><span></span><span>Not my task</span><span></span></button>`;
+    :`<div class="mtabs" role="group" aria-label="Status">${ST.map(([k,l])=>`<button role="menuitemradio" aria-checked="${k===cur}" data-s="${k}" title="${l}" aria-label="${l}"><span class="si ${k}"></span></button>`).join("")}</div><hr><button role="menuitem" class="hassub" data-sub="due" aria-haspopup="menu" aria-expanded="false">${mico("due")}<span>Move to</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="type" aria-haspopup="menu" aria-expanded="false">${mico("type")}<span>Type</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="est" aria-haspopup="menu" aria-expanded="false">${mico("est")}<span>Estimate</span><span class="ck">›</span></button><hr><button role="menuitem" class="del" data-s="removed">${mico("del")}<span>Not my task</span><span></span></button>`;
   document.body.appendChild(menuEl);
   const r=menuEl.getBoundingClientRect();
   menuEl.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";
@@ -1206,10 +1214,12 @@ function openMenu(id,x,y,kind="task"){
   const openSub=(btn,focus)=>{if(subEl&&subBtn===btn){if(focus)subEl.querySelector("button").focus();return}closeSub();subBtn=btn;
     subEl=document.createElement("div");subEl.className="menu submenu";subEl.setAttribute("role","menu");
     subEl.innerHTML=btn.dataset.sub==="type"?tyOpts().map(tyBtn).join(""):btn.dataset.sub==="est"?ESTS.map(m=>`<button role="menuitem" data-est="${m}"><span></span><span>${m?fmtEst(m):"No estimate"}</span><span class="ck">${(t.estimate||0)===m?"✓":""}</span></button>`).join(""):dueOpts().map(([k,l])=>`<button role="menuitem" data-due="${k}"><span></span><span>${l}</span><span class="ck">${(t.due||"")===k?"✓":""}</span></button>`).join("");
-    subEl.style.top=(btn.offsetTop-5)+"px";menuEl.appendChild(subEl);
-    const m=menuEl.getBoundingClientRect(),sr=subEl.getBoundingClientRect(),w=sr.width;
+    menuEl.appendChild(subEl);
+    // выбранный пункт подменю — напротив родительского пункта (как попап в macOS)
+    const ckb=[...subEl.querySelectorAll("button")].find(x=>x.querySelector(".ck")?.textContent==="✓");
+    const m=menuEl.getBoundingClientRect(),sh=subEl.offsetHeight,w=subEl.offsetWidth;
+    let T=btn.offsetTop-(ckb?ckb.offsetTop+subEl.clientTop:5);T=Math.min(T,innerHeight-8-sh-m.top);T=Math.max(T,8-m.top);subEl.style.top=T+"px";
     let L=m.right+4;if(L+w>innerWidth-8)L=m.left-4-w;if(L<8)L=Math.max(8,innerWidth-8-w);subEl.style.left=(L-m.left)+"px";subEl.style.right="auto";
-    const over=sr.bottom-(innerHeight-8);if(over>0)subEl.style.top=Math.max(8-m.top,btn.offsetTop-5-over)+"px";
     btn.setAttribute("aria-expanded","true");if(focus)subEl.querySelector("button").focus()};
   for(const b of menuEl.querySelectorAll(":scope>.hassub"))b.addEventListener("mouseenter",()=>openSub(b,false));
   menuEl.addEventListener("mouseover",e=>{const b=e.target.closest("button");if(subEl&&b&&!b.closest(".submenu")&&!b.classList.contains("hassub"))closeSub()});
@@ -1226,7 +1236,7 @@ function openMenu(id,x,y,kind="task"){
     const b=e.target.closest("button[data-s]");if(!b)return;closeMenu();
     try{await setStatus(id,b.dataset.s)}catch{$("tnote").textContent="Status wasn't saved. Try again."}});
   menuEl.addEventListener("keydown",e=>{const inSub=subEl&&subEl.contains(document.activeElement);
-    const bs=[...(inSub?subEl:menuEl).querySelectorAll(inSub?"button":":scope>button")],i=bs.indexOf(document.activeElement);
+    const bs=[...(inSub?subEl:menuEl).querySelectorAll(inSub?"button":":scope>button,:scope>.mtabs>button")],i=bs.indexOf(document.activeElement);
     if(e.key==="ArrowDown"){e.preventDefault();bs[(i+1)%bs.length].focus()}
     else if(e.key==="ArrowUp"){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}
     else if(e.key==="ArrowRight"&&document.activeElement.classList.contains("hassub")){e.preventDefault();openSub(document.activeElement,true)}
