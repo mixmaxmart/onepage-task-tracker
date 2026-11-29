@@ -1185,6 +1185,7 @@ async function setStatus(id,s){
 // Контекстное меню статуса: правый клик, долгое нажатие на телефоне или клавиша меню
 let menuEl=null;
 function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
+const ESTS=[15,30,60,120,240,360,480,0];
 function openMenu(id,x,y,kind="task"){
   closeMenu();const isI=kind==="idea",t=isI?ideas.find(z=>z.id===id):tasks.find(z=>z.id===id);if(!t||!db)return;const cur=isI?"":st(t);
   const curTy=isI?bType(t.type):(TYPES.some(x=>x[0]===t.type)?t.type:"");
@@ -1193,7 +1194,7 @@ function openMenu(id,x,y,kind="task"){
   menuAt={x:scrollX,y:scrollY,w:innerWidth,h:innerHeight};
   menuEl=document.createElement("div");menuEl.className="menu";menuEl.setAttribute("role","menu");
   menuEl.innerHTML=isI?tyOpts().map(tyBtn).join("")+`<hr><button role="menuitem" data-idone="${t.done?"0":"1"}"><span class="si ${t.done?"todo":"done"}"></span><span>${t.done?"Reopen":"Done"}</span><span></span></button>`
-    :ST.map(([k,l])=>`<button role="menuitem" data-s="${k}"><span class="si ${k}"></span><span>${l}</span><span class="ck">${k===cur?"✓":""}</span></button>`).join("")+`<hr><button role="menuitem" class="hassub" data-sub="due" aria-haspopup="menu" aria-expanded="false"><span></span><span>Move to</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="type" aria-haspopup="menu" aria-expanded="false"><span></span><span>Type</span><span class="ck">›</span></button><hr><button role="menuitem" class="del" data-s="removed"><span></span><span>Not my task</span><span></span></button>`;
+    :ST.map(([k,l])=>`<button role="menuitem" data-s="${k}"><span class="si ${k}"></span><span>${l}</span><span class="ck">${k===cur?"✓":""}</span></button>`).join("")+`<hr><button role="menuitem" class="hassub" data-sub="due" aria-haspopup="menu" aria-expanded="false"><span></span><span>Move to</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="type" aria-haspopup="menu" aria-expanded="false"><span></span><span>Type</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="est" aria-haspopup="menu" aria-expanded="false"><span></span><span>Estimate</span><span class="ck">›</span></button><hr><button role="menuitem" class="del" data-s="removed"><span></span><span>Not my task</span><span></span></button>`;
   document.body.appendChild(menuEl);
   const r=menuEl.getBoundingClientRect();
   menuEl.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";
@@ -1204,7 +1205,7 @@ function openMenu(id,x,y,kind="task"){
   const closeSub=()=>{if(subEl){subEl.remove();subEl=null;subBtn.setAttribute("aria-expanded","false");subBtn=null}};
   const openSub=(btn,focus)=>{if(subEl&&subBtn===btn){if(focus)subEl.querySelector("button").focus();return}closeSub();subBtn=btn;
     subEl=document.createElement("div");subEl.className="menu submenu";subEl.setAttribute("role","menu");
-    subEl.innerHTML=btn.dataset.sub==="type"?tyOpts().map(tyBtn).join(""):dueOpts().map(([k,l])=>`<button role="menuitem" data-due="${k}"><span></span><span>${l}</span><span class="ck">${(t.due||"")===k?"✓":""}</span></button>`).join("");
+    subEl.innerHTML=btn.dataset.sub==="type"?tyOpts().map(tyBtn).join(""):btn.dataset.sub==="est"?ESTS.map(m=>`<button role="menuitem" data-est="${m}"><span></span><span>${m?fmtEst(m):"No estimate"}</span><span class="ck">${(t.estimate||0)===m?"✓":""}</span></button>`).join(""):dueOpts().map(([k,l])=>`<button role="menuitem" data-due="${k}"><span></span><span>${l}</span><span class="ck">${(t.due||"")===k?"✓":""}</span></button>`).join("");
     subEl.style.top=(btn.offsetTop-5)+"px";menuEl.appendChild(subEl);
     const m=menuEl.getBoundingClientRect(),sr=subEl.getBoundingClientRect(),w=sr.width;
     let L=m.right+4;if(L+w>innerWidth-8)L=m.left-4-w;if(L<8)L=Math.max(8,innerWidth-8-w);subEl.style.left=(L-m.left)+"px";subEl.style.right="auto";
@@ -1216,6 +1217,8 @@ function openMenu(id,x,y,kind="task"){
     const hs=e.target.closest(".hassub");if(hs){openSub(hs,true);return}
     const d=e.target.closest("button[data-due]");if(d){closeMenu();const k=d.dataset.due||null;
       try{await db.collection("tasks").doc(id).update({due:k,inbox:false})}catch{$("tnote").textContent="Date wasn't saved. Try again."}return}
+    const es=e.target.closest("button[data-est]");if(es){closeMenu();const m=+es.dataset.est||null;if((t.estimate||null)===m)return;t.estimate=m;renderTasks();renderProjects();
+      db.collection("tasks").doc(id).update({estimate:m}).catch(()=>{$("tnote").textContent="Estimate wasn't saved. Try again."});return}
     const ty=e.target.closest("button[data-ty]");if(ty){closeMenu();const k=ty.dataset.ty;if(k===curTy)return;t.type=k||null;
       if(isI){renderBacklog(true);upIdea(id,{type:k||null})}
       else{renderTasks();renderProjects();db.collection("tasks").doc(id).update({type:k||null}).catch(()=>{$("tnote").textContent="Type wasn't saved. Try again."})}return}
