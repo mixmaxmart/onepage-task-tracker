@@ -822,14 +822,18 @@ function toggleTask(e){const b=e.target.closest("button.thead");if(!b)return;if(
 $("open").addEventListener("click",toggleTask);$("nowList").addEventListener("click",toggleTask);$("groups").addEventListener("click",toggleTask);$("toTasks").addEventListener("click",()=>go("tasks"));$("doneList").addEventListener("click",toggleTask);$("archList").addEventListener("click",toggleTask);
 
 // Drag and drop: перетаскивание за ручку слева, работает мышью и пальцем; клавиатурой — стрелки вверх/вниз на ручке
+// тип секции, в которую бросили строку: ближайший заголовок li.tsub выше (null — секций нет)
+const secType=li=>{let p=li.previousElementSibling;while(p&&!p.classList.contains("tsub"))p=p.previousElementSibling;return p?p.dataset.type??"":null};
 async function saveOrder(li){
   const tk=x=>{const ty=tasks.find(t=>t.id===x.dataset.id)?.type;return TYPES.some(y=>y[0]===ty)?ty:""};
-  let lis=[...li.parentNode.querySelectorAll("li.task")];if(li.parentNode.querySelector("li.tsub"))lis=lis.filter(x=>tk(x)===tk(li));const i=lis.indexOf(li);
+  const sec=secType(li),nt=sec!=null&&sec!==tk(li)?sec:null,tt=nt??tk(li);
+  let lis=[...li.parentNode.querySelectorAll("li.task")];if(li.parentNode.querySelector("li.tsub"))lis=lis.filter(x=>(x===li?tt:tk(x))===tt);const i=lis.indexOf(li);
   const ord=el=>tasks.find(t=>t.id===el.dataset.id)?.order??500;
   const prev=lis[i-1],next=lis[i+1];
   let o=prev&&next?(ord(prev)+ord(next))/2:prev?ord(prev)+1:next?ord(next)-1:0;
   const t=tasks.find(x=>x.id===li.dataset.id);if(!t||!db)return;t.order=o;
   let due=li.parentNode.dataset.due||null;const toInbox=due==="inbox";if(toInbox)due=t.due||null;if(due==="week")due=inWeek(t.due)?t.due:weekTarget;if(due==="late"){const dw=new Date().getDay(),pd=addD(today,-(dw===1?3:dw===0?2:1));due=t.due&&t.due<pd?t.due:addD(pd,-1)}const patch={order:o};
+  if(nt!=null){patch.type=nt||null;t.type=nt||null}
   if((t.due||null)!==due){patch.due=due;t.due=due}
   if(toInbox!==!!t.inbox){patch.inbox=toInbox;t.inbox=toInbox}
   try{await db.collection("tasks").doc(t.id).update(patch)}catch{$("tnote").textContent="Order wasn't saved. Try again."}
@@ -989,7 +993,7 @@ function renderBacklog(noSign){
   const groups=[...gm.values()].sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
   for(const g of groups)g.items.sort((a,b)=>bRank(a)-bRank(b)||(a.order??0)-(b.order??0)||((b.createdAt||"")>(a.createdAt||"")?1:-1));
   L.innerHTML=groups.map(g=>{const gk="b:"+g.key,typed=g.items.some(i=>i.type);let rows="";
-    g.items.forEach((i,n)=>{const k=bType(i.type);if(typed&&(n===0||k!==bType(g.items[n-1].type)))rows+=`<li class="tsub">${esc(typeLabel(k))} · ${g.items.filter(x=>bType(x.type)===k).length}</li>`;rows+=ideaRow(i)});
+    g.items.forEach((i,n)=>{const k=bType(i.type);if(typed&&(n===0||k!==bType(g.items[n-1].type)))rows+=`<li class="tsub" data-type="${k}">${esc(typeLabel(k))} · ${g.items.filter(x=>bType(x.type)===k).length}</li>`;rows+=ideaRow(i)});
     return `<details class="sec" data-g="${esc(gk)}" ${secUI("g:"+gk)===false?"":"open"}><summary><span><b class="dl">${esc(g.name)}</b></span> · ${g.items.length}</summary><div class="tframe"><ul class="rows tlist" data-pid="${esc(g.pid)}" data-pname="${esc(g.key==="none"?"":g.name)}">${rows}<li class="ph">Drop here to move to this project</li></ul></div></details>`}).join("");
   if(!noSign)signMissing();
 }
@@ -997,9 +1001,11 @@ function renderBacklog(noSign){
 async function saveIdeaOrder(li){
   const ul=li.parentNode,i=ideas.find(x=>x.id===li.dataset.id);if(!i||!db)return;
   const ty=el=>bType(ideas.find(x=>x.id===el.dataset.id)?.type);
-  let lis=[...ul.querySelectorAll("li.task")];if(ul.querySelector("li.tsub")||lis.some(x=>ty(x)))lis=lis.filter(x=>ty(x)===bType(i.type));
+  const sec=secType(li),nt=sec!=null&&sec!==bType(i.type)?sec:null,tt=nt??bType(i.type);
+  let lis=[...ul.querySelectorAll("li.task")];if(ul.querySelector("li.tsub")||lis.some(x=>ty(x)))lis=lis.filter(x=>(x===li?tt:ty(x))===tt);
   const j=lis.indexOf(li),ord=el=>ideas.find(x=>x.id===el.dataset.id)?.order??0,prev=lis[j-1],next=lis[j+1];
   const patch={order:prev&&next?(ord(prev)+ord(next))/2:prev?ord(prev)+1:next?ord(next)-1:0};
+  if(nt!=null)patch.type=nt||null;
   const pid=ul.dataset.pid||null,pname=ul.dataset.pname||null,cur=ideaProj(i);
   if((cur?cur.id:null)!==pid||(!pid&&(noProj(i.project)?null:i.project)!==pname)){patch.projectId=pid;patch.project=pname}
   Object.assign(i,patch);
@@ -1034,7 +1040,7 @@ async function saveIdeaOrder(li){
     requestAnimationFrame(tick)}
   const end=async e=>{if(!st||e.pointerId!==st.id)return;const s=st;st=null;clearTimeout(s.timer);if(!s.armed)return;
     s.li.classList.remove("dragging");document.body.classList.remove("dnd");ideaDragging=false;suppressUntil=Date.now()+150;
-    if(s.moved)await saveIdeaOrder(s.li);
+    if(s.moved)await saveIdeaOrder(s.li);else if(s.touch&&e.type==="pointerup")openMenu(s.li.dataset.id,s.x0,s.y0,"idea");
     renderBacklog(true)};
   L.addEventListener("pointerup",end);L.addEventListener("pointercancel",end);
 })();
@@ -1136,40 +1142,49 @@ async function setStatus(id,s){
 // Контекстное меню статуса: правый клик, долгое нажатие на телефоне или клавиша меню
 let menuEl=null;
 function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
-function openMenu(id,x,y){
-  closeMenu();const t=tasks.find(z=>z.id===id);if(!t||!db)return;const cur=st(t);
+function openMenu(id,x,y,kind="task"){
+  closeMenu();const isI=kind==="idea",t=isI?ideas.find(z=>z.id===id):tasks.find(z=>z.id===id);if(!t||!db)return;const cur=isI?"":st(t);
+  const curTy=isI?bType(t.type):(TYPES.some(x=>x[0]===t.type)?t.type:"");
+  const tyOpts=()=>(isI?[...BTYPES,["","Other"]]:[...TYPES,["","Other"]]).map(([k,l])=>[k,k==="call"?"Call":l]);
+  const tyBtn=([k,l])=>`<button role="menuitem" data-ty="${k}"><span></span><span>${l}</span><span class="ck">${curTy===k?"✓":""}</span></button>`;
   menuAt={x:scrollX,y:scrollY,w:innerWidth,h:innerHeight};
   menuEl=document.createElement("div");menuEl.className="menu";menuEl.setAttribute("role","menu");
-  menuEl.innerHTML=ST.map(([k,l])=>`<button role="menuitem" data-s="${k}"><span class="si ${k}"></span><span>${l}</span><span class="ck">${k===cur?"✓":""}</span></button>`).join("")+`<hr><button role="menuitem" class="hassub" aria-haspopup="menu" aria-expanded="false"><span></span><span>Move to</span><span class="ck">›</span></button><hr><button role="menuitem" class="del" data-s="removed"><span></span><span>Not my task</span><span></span></button>`;
+  menuEl.innerHTML=isI?tyOpts().map(tyBtn).join("")+`<hr><button role="menuitem" data-idone="${t.done?"0":"1"}"><span class="si ${t.done?"todo":"done"}"></span><span>${t.done?"Reopen":"Done"}</span><span></span></button>`
+    :ST.map(([k,l])=>`<button role="menuitem" data-s="${k}"><span class="si ${k}"></span><span>${l}</span><span class="ck">${k===cur?"✓":""}</span></button>`).join("")+`<hr><button role="menuitem" class="hassub" data-sub="due" aria-haspopup="menu" aria-expanded="false"><span></span><span>Move to</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="type" aria-haspopup="menu" aria-expanded="false"><span></span><span>Type</span><span class="ck">›</span></button><hr><button role="menuitem" class="del" data-s="removed"><span></span><span>Not my task</span><span></span></button>`;
   document.body.appendChild(menuEl);
   const r=menuEl.getBoundingClientRect();
   menuEl.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";
   menuEl.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";
   menuEl.querySelector("button").focus();
-  const subBtn=menuEl.querySelector(".hassub");let subEl=null;
+  let subEl=null,subBtn=null;
   const dueOpts=()=>{const o=[[today,"Today"],[tomorrow,"Tomorrow"]];for(let n=2;n<=7;n++){const k=addD(today,n),d=new Date(k+"T12:00:00");o.push([k,d.toLocaleDateString("en-US",{weekday:"short"})+", "+d.toLocaleDateString("en-US",{month:"short",day:"numeric"})])}o.push(["","No date"]);return o};
-  const closeSub=()=>{if(subEl){subEl.remove();subEl=null;subBtn.setAttribute("aria-expanded","false")}};
-  const openSub=focus=>{if(subEl){if(focus)subEl.querySelector("button").focus();return}
+  const closeSub=()=>{if(subEl){subEl.remove();subEl=null;subBtn.setAttribute("aria-expanded","false");subBtn=null}};
+  const openSub=(btn,focus)=>{if(subEl&&subBtn===btn){if(focus)subEl.querySelector("button").focus();return}closeSub();subBtn=btn;
     subEl=document.createElement("div");subEl.className="menu submenu";subEl.setAttribute("role","menu");
-    subEl.innerHTML=dueOpts().map(([k,l])=>`<button role="menuitem" data-due="${k}"><span></span><span>${l}</span><span class="ck">${(t.due||"")===k?"✓":""}</span></button>`).join("");
-    subEl.style.top=(subBtn.offsetTop-5)+"px";menuEl.appendChild(subEl);
+    subEl.innerHTML=btn.dataset.sub==="type"?tyOpts().map(tyBtn).join(""):dueOpts().map(([k,l])=>`<button role="menuitem" data-due="${k}"><span></span><span>${l}</span><span class="ck">${(t.due||"")===k?"✓":""}</span></button>`).join("");
+    subEl.style.top=(btn.offsetTop-5)+"px";menuEl.appendChild(subEl);
     const m=menuEl.getBoundingClientRect(),sr=subEl.getBoundingClientRect(),w=sr.width;
     let L=m.right+4;if(L+w>innerWidth-8)L=m.left-4-w;if(L<8)L=Math.max(8,innerWidth-8-w);subEl.style.left=(L-m.left)+"px";subEl.style.right="auto";
-    const over=sr.bottom-(innerHeight-8);if(over>0)subEl.style.top=Math.max(8-m.top,subBtn.offsetTop-5-over)+"px";
-    subBtn.setAttribute("aria-expanded","true");if(focus)subEl.querySelector("button").focus()};
-  subBtn.addEventListener("mouseenter",()=>openSub(false));
-  menuEl.addEventListener("mouseover",e=>{const b=e.target.closest("button");if(subEl&&b&&!b.closest(".submenu")&&b!==subBtn)closeSub()});
+    const over=sr.bottom-(innerHeight-8);if(over>0)subEl.style.top=Math.max(8-m.top,btn.offsetTop-5-over)+"px";
+    btn.setAttribute("aria-expanded","true");if(focus)subEl.querySelector("button").focus()};
+  for(const b of menuEl.querySelectorAll(":scope>.hassub"))b.addEventListener("mouseenter",()=>openSub(b,false));
+  menuEl.addEventListener("mouseover",e=>{const b=e.target.closest("button");if(subEl&&b&&!b.closest(".submenu")&&!b.classList.contains("hassub"))closeSub()});
   menuEl.addEventListener("click",async e=>{
-    if(e.target.closest(".hassub")){openSub(true);return}
+    const hs=e.target.closest(".hassub");if(hs){openSub(hs,true);return}
     const d=e.target.closest("button[data-due]");if(d){closeMenu();const k=d.dataset.due||null;
       try{await db.collection("tasks").doc(id).update({due:k,inbox:false})}catch{$("tnote").textContent="Date wasn't saved. Try again."}return}
+    const ty=e.target.closest("button[data-ty]");if(ty){closeMenu();const k=ty.dataset.ty;if(k===curTy)return;t.type=k||null;
+      if(isI){renderBacklog(true);upIdea(id,{type:k||null})}
+      else{renderTasks();renderProjects();db.collection("tasks").doc(id).update({type:k||null}).catch(()=>{$("tnote").textContent="Type wasn't saved. Try again."})}return}
+    const dn=e.target.closest("button[data-idone]");if(dn){closeMenu();const v=dn.dataset.idone==="1",patch={done:v,doneAt:v?new Date().toISOString():null};Object.assign(t,patch);renderBacklog(true);upIdea(id,patch);return}
     const b=e.target.closest("button[data-s]");if(!b)return;closeMenu();
     try{await setStatus(id,b.dataset.s)}catch{$("tnote").textContent="Status wasn't saved. Try again."}});
-  menuEl.addEventListener("keydown",e=>{const bs=[...menuEl.querySelectorAll("button")],i=bs.indexOf(document.activeElement);
+  menuEl.addEventListener("keydown",e=>{const inSub=subEl&&subEl.contains(document.activeElement);
+    const bs=[...(inSub?subEl:menuEl).querySelectorAll(inSub?"button":":scope>button")],i=bs.indexOf(document.activeElement);
     if(e.key==="ArrowDown"){e.preventDefault();bs[(i+1)%bs.length].focus()}
     else if(e.key==="ArrowUp"){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}
-    else if(e.key==="ArrowRight"&&document.activeElement===subBtn){e.preventDefault();openSub(true)}
-    else if(e.key==="ArrowLeft"&&subEl){e.preventDefault();closeSub();subBtn.focus()}
+    else if(e.key==="ArrowRight"&&document.activeElement.classList.contains("hassub")){e.preventDefault();openSub(document.activeElement,true)}
+    else if(e.key==="ArrowLeft"&&subEl){e.preventDefault();const sb=subBtn;closeSub();sb.focus()}
     else if(e.key==="Escape"){closeMenu();document.querySelector(`li[data-id="${CSS.escape(id)}"] .thead`)?.focus()}});
 }
 document.addEventListener("pointerdown",e=>{if(menuEl&&!menuEl.contains(e.target))closeMenu()});
@@ -1186,6 +1201,15 @@ for(const L of [$("open"),$("doneList"),$("archList"),$("nowList"),$("groups"),$
   L.addEventListener("pointerdown",e=>{if(L===$("open")||e.pointerType==="mouse"||!e.target.closest(".thead"))return;
     const li=e.target.closest("li.task"),x0=e.clientX,y0=e.clientY;
     lp={x0,y0,timer:setTimeout(()=>{suppressClick=true;navigator.vibrate?.(10);openMenu(li.dataset.id,x0,y0);lp=null},480)}});
+  L.addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x0,e.clientY-lp.y0)>8){clearTimeout(lp.timer);lp=null}});
+  for(const ev of ["pointerup","pointercancel"])L.addEventListener(ev,()=>{if(lp){clearTimeout(lp.timer);lp=null}});
+}
+for(const L of [$("ideas"),$("bdoneList")]){
+  L.addEventListener("contextmenu",e=>{const li=e.target.closest("li.task");if(!li||e.target.closest("a"))return;e.preventDefault();
+    let x=e.clientX,y=e.clientY;if(!x&&!y){const r=li.getBoundingClientRect();x=r.left+40;y=r.bottom}openMenu(li.dataset.id,x,y,"idea")});
+  if(L===$("ideas"))continue;let lp=null;
+  L.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"||!e.target.closest(".thead"))return;const li=e.target.closest("li.task"),x0=e.clientX,y0=e.clientY;
+    lp={x0,y0,timer:setTimeout(()=>{suppressClick=true;navigator.vibrate?.(10);openMenu(li.dataset.id,x0,y0,"idea");lp=null},480)}});
   L.addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x0,e.clientY-lp.y0)>8){clearTimeout(lp.timer);lp=null}});
   for(const ev of ["pointerup","pointercancel"])L.addEventListener(ev,()=>{if(lp){clearTimeout(lp.timer);lp=null}});
 }
