@@ -584,6 +584,12 @@ html,body{overscroll-behavior:none}
 @media (hover:none),(max-width:520px){.plinks .chip,.plinks a.chip,.plinks a.chip.ref{padding:11px 10px;min-height:44px}}
 .pcard.pin{box-shadow:none}
 .pcards .pcard:not(.pin){background:color-mix(in srgb,#fff 5%,transparent)}
+/* calls are orange (Max, 29 Nov) */
+:root{--call:#f07a2a}
+.mcard,.tframe .mcard{background:color-mix(in srgb,var(--call) 14%,transparent)}
+a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%,transparent)}
+.mcard .mt,.mcard.now .mt{color:var(--call)}
+.mcard .mg{background:color-mix(in srgb,var(--call) 18%,transparent)}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
