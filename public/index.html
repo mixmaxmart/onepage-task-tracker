@@ -812,7 +812,6 @@ function taskRow(t,mode){const inP=mode==="proj";
       <span class="title">${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&(closed||inWeek(t.due))?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (!closed&&t.estimate?`<span class="est">${fmtEst(t.estimate)}${r?" · ":""}</span>`:"")+r})()}</span>
     </button>
     ${isOpen?`<div class="tdetail">
-      <div class="ttype" role="group" aria-label="Task type">${[...TYPES,["","Other"]].map(([k,l])=>`<button type="button" data-ttype="${k}" data-tid="${esc(t.id)}" aria-pressed="${(TYPES.some(x=>x[0]===t.type)?t.type:"")===k}" ${db?"":"disabled"}>${k==="call"?"Call":l}</button>`).join("")}</div>
       ${subs.length?`<ul class="subs">${subs.map((x,j)=>`<li class="${x.done?"sdone":""}"><label><input type="checkbox" class="sub" data-tid="${esc(t.id)}" data-sub="${j}" ${x.done?"checked":""} ${db?"":"disabled"}><span>${esc(x.title)}</span></label></li>`).join("")}</ul>`:""}
       ${links.length?`<div class="chips">${links.map(linkChip).join("")}</div>`:""}
       <p>${t.description||t.source?`${esc(t.description||"")}${t.source?`<span class="tsrc">${t.description?" · ":""}${esc(t.source)}</span>`:""}`:`<span class="s" style="color:var(--faint)">No context yet.</span>`}</p>
@@ -979,7 +978,6 @@ function ideaRow(i){const op=openIdeas.has(i.id),ims=i.images||[],links=i.links|
     <input type="checkbox" class="idone" data-idea="${esc(i.id)}" aria-label="Done: ${esc(i.title||"")}" ${i.done?"checked":""} ${db?"":"disabled"}>
     <button class="thead ich" type="button" data-idea="${esc(i.id)}" aria-expanded="${op}"><span class="title">${esc(i.title||"Untitled")}</span><span class="right">${meta}</span></button>
     ${op?`<div class="tdetail">
-      <div class="itype ttype" role="group" aria-label="Idea type">${[...BTYPES,["","Other"]].map(([k,l])=>`<button type="button" data-itype="${k}" data-idea="${esc(i.id)}" aria-pressed="${bType(i.type)===k}" ${db?"":"disabled"}>${l}</button>`).join("")}</div>
       ${links.length?`<div class="chips">${links.map(linkChip).join("")}</div>`:""}
       ${ims.length?`<div class="gal" role="list">${ims.map((im,n)=>{const src=imgSrc(im);const r=im.w&&im.h?im.w/im.h:4/3;return `<button type="button" class="gi" role="listitem" data-idea="${esc(i.id)}" data-n="${n}" style="aspect-ratio:${r.toFixed(3)}" aria-label="Open image ${n+1}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:""}</button>`}).join("")}</div>`:""}
       <p>${i.description?esc(i.description):`<span class="s" style="color:var(--faint)">No description yet.</span>`}</p>
