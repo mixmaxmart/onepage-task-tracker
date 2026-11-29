@@ -694,7 +694,7 @@ function setTab(name){
   $("ptitle").textContent=TITLES[name]||"";
   if(name.startsWith("p/"))renderProjects();
 }
-function go(name){setTab(name);history.replaceState(null,"","#"+name);$("shell").classList.remove("sopen");scrollTo(0,0)}
+function go(name){const again=name.startsWith("p/")&&curTab===name;if(again){(UI.ptab||(UI.ptab={}))[name.slice(2)]="overview";saveUI()}setTab(name);if(again)renderProjects();history.replaceState(null,"","#"+name);$("shell").classList.remove("sopen");scrollTo(0,0)}
 $("side").addEventListener("click",e=>{const b=e.target.closest(".sitem");if(b){go(b.dataset.tab);return}
   const h=e.target.closest(".shead");if(h){const k=h.dataset.g,key=k==="done"?"open:done":k;sideShut.has(key)?sideShut.delete(key):sideShut.add(key);renderProjects()}});
 const narrow=()=>matchMedia("(max-width:720px)").matches;
