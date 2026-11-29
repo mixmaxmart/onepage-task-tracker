@@ -849,7 +849,7 @@ function taskRow(t,mode){const inP=mode==="proj";
     ${closed?"":`<button class="grip" type="button" aria-label="Drag: ${esc(t.title)}" title="Drag"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="6" r="1"/><circle cx="6" cy="6" r="1"/><circle cx="2" cy="10" r="1"/><circle cx="6" cy="10" r="1"/></g></svg></button>`}
     <input type="checkbox" data-id="${esc(t.id)}" aria-label="Done: ${esc(t.title)}" ${!closed&&subs.length&&(nDone||s==="progress")?`class="sp" style="--p:${(nDone/subs.length*100).toFixed(1)}%"`:""} ${s==="done"?"checked":""} ${db?"":"disabled"}>
     <button class="thead" type="button" data-id="${esc(t.id)}" aria-expanded="${isOpen}">
-      <span class="title">${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&(closed||inWeek(t.due))?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (!closed&&t.estimate?`<span class="est">${fmtEst(t.estimate)}${r?" · ":""}</span>`:"")+r})()}</span>
+      <span class="title">${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&closed?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (!closed&&t.estimate?`<span class="est">${fmtEst(t.estimate)}${r?" · ":""}</span>`:"")+r})()}</span>
     </button>
     ${isOpen?`<div class="tdetail">
       ${subs.length?`<ul class="subs">${subs.map((x,j)=>`<li class="${x.done?"sdone":""}"><label><input type="checkbox" class="sub" data-tid="${esc(t.id)}" data-sub="${j}" ${x.done?"checked":""} ${db?"":"disabled"}><span>${esc(x.title)}</span></label></li>`).join("")}</ul>`:""}
@@ -950,13 +950,13 @@ function renderTasks(){if(dragging){pendingRender=true;return}pendingRender=fals
   const dw=new Date().getDay(),pd=addD(today,-(dw===1?3:dw===0?2:1)),yest=addD(today,-1);
   const isLate=d=>!!d&&d<today&&d!==pd;
   const prevClosed=vis.filter(t=>st(t)==="done"&&t.doneAt&&iso(new Date(t.doneAt))===pd&&!keepInList(t)).sort((a,b)=>(a.doneAt||"")<(b.doneAt||"")?-1:1);
-  const keys=new Set([today,tomorrow,"week",...open.filter(t=>t.due&&!inWeek(t.due)&&!isLate(t.due)).map(t=>t.due)]);
+  const keys=new Set([today,tomorrow,...open.filter(t=>t.due&&!isLate(t.due)).map(t=>t.due)]);
   if(open.some(t=>isLate(t.due)))keys.add("late");
   const mDay=m=>iso(new Date(m.start));
-  for(const m of meetings){const k=mDay(m);if(k>tomorrow&&!inWeek(k))keys.add(k)}
+  for(const m of meetings){const k=mDay(m);if(k>tomorrow)keys.add(k)}
   if(prevClosed.length)keys.add(pd);
   const sk=k=>k==="week"?weekEnd+"~":k==="late"?"0":k;
-  const groups=[...keys].sort((a,b)=>sk(a)<sk(b)?-1:1).map(k=>[k,k==="week"?open.filter(t=>inWeek(t.due)):k==="late"?open.filter(t=>isLate(t.due)).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:(a.order??500)-(b.order??500)):k===pd?[...prevClosed,...open.filter(t=>t.due===k)]:open.filter(t=>t.due===k)]);groups.push(["",open.filter(t=>!t.due)]);if(inbox.length)groups.unshift(["inbox",inbox]);
+  const groups=[...keys].sort((a,b)=>sk(a)<sk(b)?-1:1).map(k=>[k,k==="week"?open.filter(t=>inWeek(t.due)):k==="late"?open.filter(t=>isLate(t.due)).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:(a.order??500)-(b.order??500)):k===pd?[...prevClosed,...open.filter(t=>t.due===k)]:open.filter(t=>t.due===k)]);groups.unshift(["",open.filter(t=>!t.due)]);if(inbox.length)groups.unshift(["inbox",inbox]);
   const wd=k=>{const d=new Date(k+"T12:00:00");return d.toLocaleDateString("en-US",{weekday:"long"})+", "+d.toLocaleDateString("en-US",{day:"numeric",month:"long"})};
   const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
   const label=k=>k==="inbox"?hl("Inbox"):!k?hl("No date"):k==="week"?hl(weekLabel):k==="late"?`<span class="late">${hl("Overdue")}</span>`:k===today?hl("Today, "+wd(k)):k===tomorrow?hl("Tomorrow, "+wd(k)):k===pd?(k===yest?hl("Yesterday, "+wd(k)):hl(cap(wd(k)))):k<today?`<span class="late">${hl(cap(wd(k)))}</span>`:hl(cap(wd(k)));
