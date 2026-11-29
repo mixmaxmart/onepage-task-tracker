@@ -574,6 +574,11 @@ html,body{overscroll-behavior:none}
 @media (max-width:520px){.rfig .gi{height:200px}.pcard{margin:0 -8px;padding:12px 14px}}
 .ptabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px}.ptabs::-webkit-scrollbar{display:none}.ptabs .tab{flex:none;white-space:nowrap}
 @media (hover:none),(max-width:520px){.ptabs .tab,.ptabs .tab:is(*){padding:7px 10px}}
+.plinks{flex-direction:column;align-items:flex-start;gap:2px}
+.plinks .chip{background:none;border:0;padding:3px 0;border-radius:0}
+.plinks .chip:hover{background:none;text-decoration:underline;text-decoration-color:var(--faint)}
+.pcard.pin{box-shadow:none}
+.pcards .pcard:not(.pin){background:color-mix(in srgb,#fff 5%,transparent)}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -754,9 +759,8 @@ function projPage(p){
   const state=(GROUPS.find(([k])=>k===p.state)||[,""])[1];
   return `<div class="ppage">
     <header class="phead"><h1>${esc(p.name)}</h1><p class="pmeta">${esc(state)}${p.updated?` · updated ${esc(fd(p.updated))}`:""}</p></header>
-    ${refsHtml(p,(p.links||[]).filter(isPrev))}
     <div class="tabs ptabs" role="tablist" aria-label="Project sections">${PTABS.map(([k,l])=>`<button type="button" role="tab" class="tab" data-ptab="${k}" data-pid="${esc(p.id)}" aria-selected="${tab===k}">${l}${n[k]?`<span class="n">${n[k]}</span>`:""}</button>`).join("")}</div>
-    ${tab==="log"?logTab(p,lg):tab==="docs"?docsTab(dc):tab==="refs"?refsTab(rf):projOverview(p)}
+    ${tab==="log"?logTab(p,lg):tab==="docs"?docsTab(dc):tab==="refs"?refsTab(rf):refsHtml(p,(p.links||[]).filter(isPrev)).replace('<div class="chips">','<div class="chips plinks">')+projOverview(p)}
   </div>`;
 }
 $("groups").addEventListener("click",e=>{const t=e.target.closest("[data-ptab]");if(t){(UI.ptab||(UI.ptab={}))[t.dataset.pid]=t.dataset.ptab;saveUI();renderProjects();return}
