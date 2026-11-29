@@ -576,11 +576,11 @@ html,body{overscroll-behavior:none}
 @media (hover:none),(max-width:520px){.ptabs .tab,.ptabs .tab:is(*){padding:7px 10px}}
 /* ссылки проекта выглядят как строки задач: высота, шрифт, ховер */
 .plinks{flex-direction:column;align-items:stretch;gap:2px}
-.plinks .chip,.plinks a.chip,.plinks a.chip.ref{display:flex;align-items:center;gap:12px;height:auto;min-height:38.5px;margin:0 -10px;padding:8px 10px;border:0;border-radius:10px;background:none;font-size:15px;font-weight:450;line-height:22.5px;color:var(--fg);text-decoration:none}
+.plinks .chip,.plinks a.chip,.plinks a.chip.ref{display:flex;align-items:center;gap:12px;height:auto;min-height:38.5px;margin:0 -10px;padding:8px 10px;border:0;border-radius:10px;background:var(--chip);font-size:15px;font-weight:450;line-height:22.5px;color:var(--fg);text-decoration:none}
 .plinks .chip b{font-weight:450}
 .lsub{color:var(--muted);font-weight:400}.plinks .lsub{margin-left:-4px}
 .plinks .chip .lico,.plinks a.chip.ref .lico{width:16px;height:16px;margin:0}.plinks .lico svg,.plinks .lico img{width:16px;height:16px}
-.plinks a.chip:hover,.plinks a.chip:focus-visible{background:var(--chip);color:var(--fg)}
+.plinks a.chip:hover,.plinks a.chip:focus-visible{background:var(--chip-h);color:var(--fg)}
 @media (hover:none),(max-width:520px){.plinks .chip,.plinks a.chip,.plinks a.chip.ref{padding:11px 10px;min-height:44px}}
 .pcard.pin{box-shadow:none}
 .pcards .pcard:not(.pin){background:color-mix(in srgb,#fff 5%,transparent)}
