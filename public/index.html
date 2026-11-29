@@ -1221,8 +1221,14 @@ function openMenu(id,x,y,kind="task"){
     let T=btn.offsetTop-(ckb?ckb.offsetTop+subEl.clientTop:5);T=Math.min(T,innerHeight-8-sh-m.top);T=Math.max(T,8-m.top);subEl.style.top=T+"px";
     let L=m.right+4;if(L+w>innerWidth-8)L=m.left-4-w;if(L<8)L=Math.max(8,innerWidth-8-w);subEl.style.left=(L-m.left)+"px";subEl.style.right="auto";
     btn.setAttribute("aria-expanded","true");if(focus)subEl.querySelector("button").focus()};
-  for(const b of menuEl.querySelectorAll(":scope>.hassub"))b.addEventListener("mouseenter",()=>openSub(b,false));
-  menuEl.addEventListener("mouseover",e=>{const b=e.target.closest("button");if(subEl&&b&&!b.closest(".submenu")&&!b.classList.contains("hassub"))closeSub()});
+  // Наведение с «невидимым треугольником» (как в Linear): пока курсор движется к открытому подменю,
+  // пункты по дороге его не закрывают и не переключают; решение принимаем, когда курсор остановился.
+  const pts=[];let aimT=null;
+  const hoverApply=p=>{const el=document.elementFromPoint(p.x,p.y),b=el&&el.closest(".menu button");if(!b||!menuEl||!menuEl.contains(b)||b.closest(".submenu"))return;if(b.classList.contains("hassub"))openSub(b,false);else closeSub()};
+  const aiming=p=>{if(!subEl||pts.length<2)return false;const o=pts[0],r=subEl.getBoundingClientRect(),ex=r.left>o.x?r.left:r.right,a={x:ex,y:r.top-12},c={x:ex,y:r.bottom+12};
+    const sg=(p1,p2,p3)=>(p1.x-p3.x)*(p2.y-p3.y)-(p2.x-p3.x)*(p1.y-p3.y);const d1=sg(p,o,a),d2=sg(p,a,c),d3=sg(p,c,o);return !((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0))};
+  menuEl.addEventListener("mousemove",e=>{const p={x:e.clientX,y:e.clientY};const aim=!e.target.closest(".submenu")&&aiming(p);pts.push(p);if(pts.length>3)pts.shift();clearTimeout(aimT);
+    if(e.target.closest(".submenu"))return;if(aim){aimT=setTimeout(()=>hoverApply(p),150);return}hoverApply(p)});
   menuEl.addEventListener("click",async e=>{
     const hs=e.target.closest(".hassub");if(hs){openSub(hs,true);return}
     const d=e.target.closest("button[data-due]");if(d){closeMenu();const k=d.dataset.due||null;
