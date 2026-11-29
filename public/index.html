@@ -537,6 +537,16 @@ html,body{overscroll-behavior:none}
 .ttype button:hover{color:var(--fg)}
 .ttype button[aria-pressed="true"]{background:color-mix(in srgb,var(--fg) 12%,transparent);color:var(--fg)}
 .ttype button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* Backlog как Tasks (без звонков) */
+#ideas>details.sec{margin-bottom:18px}
+#ideas>details.sec+details.sec,#bdoneSec{margin-top:22px}
+#ideas li.task .thead{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#bdoneSec>.rows{margin:12px -10px 0;padding:8px;background:var(--raised);border-radius:10px}
+#bdoneSec .task{background:none;margin:0}
+#bdoneSec .task:hover,#bdoneSec .task.open{background:var(--pill)}
+#bdoneSec .task.open .tdetail{border-top-color:var(--line2)}
+#ideaform{margin-bottom:0}
+#ideas+#bdoneSec{margin-top:0}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -592,12 +602,13 @@ html,body{overscroll-behavior:none}
   </section>
 
   <section class="panel" id="backlog" role="tabpanel" aria-labelledby="tab-backlog" hidden>
-    <form class="composer" id="ideaform" hidden>
-      <input id="newidea" type="text" placeholder="Add an idea or paste a link…" aria-label="New idea" autocomplete="off">
+    <form class="composer" id="ideaform">
+      <input id="newidea" type="text" placeholder="Add an idea…" aria-label="New idea" autocomplete="off">
       <button class="send" type="submit" id="ideabtn" disabled aria-label="Add"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 11.5V2.5M3 6.5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
     <div id="ideas"></div>
-    <p class="note" id="bnote">Send ideas, links and images to Claude in the chat, and they appear here.</p>
+    <details class="sec" id="bdoneSec" hidden><summary><span><b class="dl">Closed</b> · <span id="bdoneN"></span></span></summary><ul class="rows secbody" id="bdoneList"></ul></details>
+    <p class="note" id="bnote">Drag an idea to reorder it or move it to another project. Ideas, links and images sent to Claude in the chat appear here too.</p>
     <input type="file" id="ideafile" accept="image/*" multiple hidden>
   </section>
 </div>
@@ -664,7 +675,7 @@ const ICONS={
   paper:tile("var(--fg)","P","var(--bg)"),
   gdocs:`<svg viewBox="0 0 16 16"><path d="M3.5 1h6l3.5 3.5V14a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#4285F4"/><path d="M9.5 1v3.5H13z" fill="#A1C2FA"/><path d="M5 8h6M5 10h6M5 12h4" stroke="#fff" stroke-width="1"/></svg>`,
   space:tile("#8B5CF6","S"),
-  onepage:tile("#2F6BFF","1"),
+  onepage:`<img src="/icons/onepage.png" alt="">`,
   claude:`<svg viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#D97757"/><path d="M8 3.2v9.6M3.2 8h9.6M4.6 4.6l6.8 6.8M11.4 4.6l-6.8 6.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   link:`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.6.6"/><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.6-.6"/></svg>`
 };
@@ -744,7 +755,7 @@ function taskRow(t,mode){const inP=mode==="proj";
     </div>`:""}
   </li>`;
 }
-document.addEventListener("click",e=>{const b=e.target.closest(".ttype button");if(!b||!db)return;const id=b.dataset.tid,k=b.dataset.ttype,t=tasks.find(x=>x.id===id);if(!t)return;
+document.addEventListener("click",e=>{const b=e.target.closest(".ttype button[data-ttype]");if(!b||!db)return;const id=b.dataset.tid,k=b.dataset.ttype,t=tasks.find(x=>x.id===id);if(!t)return;
   const cur=TYPES.some(x=>x[0]===t.type)?t.type:"";if(cur===k)return;t.type=k||null;renderTasks();renderProjects();
   db.collection("tasks").doc(id).update({type:k||null}).catch(()=>{$("tnote").textContent="Couldn't save. Reload the page and try again."})});
 let suppressClick=false,suppressUntil=0;
@@ -886,33 +897,96 @@ function renderRun(){const E=$("brun");if(!E)return;const r=brun,now=Date.now();
     else if(!(fi&&now-fi>864e5)){const f=r.state==="failed";const w=f?"Claude couldn't finish":r.added?`Claude added ${r.added} ${r.added>1?"items":"item"}`:"Claude finished";
       h=`<div class="brun ${f?"failed":"done"}" role="status"><span class="bdot" aria-hidden="true"></span><span>${w}${r.title?` · ${esc(r.title)}`:""}${fi?`<span class="bt"> · ${hm(fi)}</span>`:""}${r.note?`<span class="bt"> · ${esc(r.note)}</span>`:""}</span></div>`}}
   E.innerHTML=h}
-function renderBacklog(noSign){
-  const L=$("ideas");if(!L)return;
-  const list=ideas.filter(i=>!i.archived).sort((a,b)=>(a.order??0)-(b.order??0)||((b.createdAt||"")>(a.createdAt||"")?1:-1));
-  if(!list.length){L.innerHTML=`<p class="empty">No ideas yet. Add one above.</p>`;return}
-  const projOpts=sel=>`<option value="">No project</option>`+projects.slice().sort((a,b)=>(a.order??99)-(b.order??99)).map(p=>`<option value="${esc(p.id)}"${p.id===sel?" selected":""}>${esc(p.name)}</option>`).join("");
-  // группы по проектам (порядок проектов радара), «No project» внизу
-  const po=projects.slice().sort((a,b)=>(a.order??99)-(b.order??99)),pn=i=>(projects.find(p=>p.id===i.projectId)||{}).name||i.project||"";
-  const gm=new Map();for(const i of list){const n=pn(i);if(!gm.has(n))gm.set(n,[]);gm.get(n).push(i)}
-  const rank=n=>{if(!n)return 1e9;const k=po.findIndex(p=>p.name===n);return k<0?1e8:k};
-  const groups=[...gm.entries()].sort((a,b)=>rank(a[0])-rank(b[0])||a[0].localeCompare(b[0]));
-  L.innerHTML=groups.map(([gn,items])=>{const gk="b:"+(gn||"none");return `<details class="sec bsec" data-g="${esc(gk)}" ${secUI("g:"+gk)===false?"":"open"}><summary><b class="dl">${esc(gn||"No project")}</b><span class="esum"> · ${items.length}</span></summary><div class="bframe">`+items.map(i=>{const op=openIdeas.has(i.id),ims=i.images||[];
-    const meta=[ims.length?`${ims.length} image${ims.length>1?"s":""}`:""].filter(Boolean).join(" · ");
-    return `<div class="fcall idea${op?" open":""}" data-id="${esc(i.id)}"><button type="button" class="fch ich" data-idea="${esc(i.id)}" aria-expanded="${op}"><span class="mn">${esc(i.title||"Untitled")}${meta?`<span class="isub">${meta}</span>`:""}</span><svg class="chev"><use href="#chev"/></svg></button>${op?`<div class="ibody">
-      ${(i.links||[]).length?`<div class="chips">${i.links.map(linkChip).join("")}</div>`:""}
+// Бэклог как Tasks (без звонков): секции по проектам, строки с чекбоксом, тип, перетаскивание, закрытые внизу.
+const BTYPES=TYPES.filter(x=>x[0]!=="call");
+const typeLabel=k=>TYPES.find(x=>x[0]===k)?.[1]||"Other";
+const bType=t=>BTYPES.some(x=>x[0]===t)?t:"";
+const bRank=i=>{const n=BTYPES.findIndex(x=>x[0]===i.type);return n<0?99:n};
+const noProj=n=>!n||/^(без проекта|no project)$/i.test(String(n).trim());
+const ideaProj=i=>projects.find(p=>p.id===i.projectId)||(i.project?projects.find(p=>p.name===i.project):null);
+let ideaDragging=false,ideaPending=false;
+function ideaRow(i){const op=openIdeas.has(i.id),ims=i.images||[],links=i.links||[];
+  const meta=ims.length?`${ims.length} image${ims.length>1?"s":""}`:"";
+  return `<li class="task idea ${i.done?"done":""} ${op?"open":""}" data-id="${esc(i.id)}">
+    <input type="checkbox" class="idone" data-idea="${esc(i.id)}" aria-label="Done: ${esc(i.title||"")}" ${i.done?"checked":""} ${db?"":"disabled"}>
+    <button class="thead ich" type="button" data-idea="${esc(i.id)}" aria-expanded="${op}"><span class="title">${esc(i.title||"Untitled")}</span><span class="right">${meta}</span></button>
+    ${op?`<div class="tdetail">
+      <div class="itype ttype" role="group" aria-label="Idea type">${[...BTYPES,["","Other"]].map(([k,l])=>`<button type="button" data-itype="${k}" data-idea="${esc(i.id)}" aria-pressed="${bType(i.type)===k}" ${db?"":"disabled"}>${l}</button>`).join("")}</div>
+      ${links.length?`<div class="chips">${links.map(linkChip).join("")}</div>`:""}
       ${ims.length?`<div class="gal" role="list">${ims.map((im,n)=>{const src=imgSrc(im);const r=im.w&&im.h?im.w/im.h:4/3;return `<button type="button" class="gi" role="listitem" data-idea="${esc(i.id)}" data-n="${n}" style="aspect-ratio:${r.toFixed(3)}" aria-label="Open image ${n+1}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:""}</button>`}).join("")}</div>`:""}
-      ${i.description?`<p class="idesc">${esc(i.description)}</p>`:""}
-    </div>`:""}</div>`}).join("")+`</div></details>`}).join("");
+      <p>${i.description?esc(i.description):`<span class="s" style="color:var(--faint)">No description yet.</span>`}</p>
+    </div>`:""}
+  </li>`}
+function renderBacklog(noSign){
+  const L=$("ideas");if(!L)return;if(ideaDragging){ideaPending=true;return}ideaPending=false;
+  const live=ideas.filter(i=>!i.archived),list=live.filter(i=>!i.done),closed=live.filter(i=>i.done).sort((a,b)=>(b.doneAt||"")>(a.doneAt||"")?1:-1);
+  $("bdoneSec").hidden=!closed.length;$("bdoneN").textContent=closed.length;$("bdoneList").innerHTML=closed.map(ideaRow).join("");
+  if(!list.length){L.innerHTML=`<p class="empty">No ideas yet. Add one above.</p>`;if(!noSign)signMissing();return}
+  // группы по проектам (порядок проектов радара), «No project» внизу; внутри — по типу, затем по order
+  const po=projects.slice().sort((a,b)=>(a.order??99)-(b.order??99));
+  const gm=new Map();for(const i of list){const p=ideaProj(i),key=p?p.id:!noProj(i.project)?"n:"+i.project:"none";
+    if(!gm.has(key))gm.set(key,{key,name:p?p.name:key==="none"?"No project":i.project,pid:p?p.id:"",items:[]});gm.get(key).items.push(i)}
+  const rank=g=>g.key==="none"?1e9:g.pid?po.findIndex(p=>p.id===g.pid):1e8;
+  const groups=[...gm.values()].sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
+  for(const g of groups)g.items.sort((a,b)=>bRank(a)-bRank(b)||(a.order??0)-(b.order??0)||((b.createdAt||"")>(a.createdAt||"")?1:-1));
+  L.innerHTML=groups.map(g=>{const gk="b:"+g.key,typed=g.items.some(i=>i.type);let rows="";
+    g.items.forEach((i,n)=>{const k=bType(i.type);if(typed&&(n===0||k!==bType(g.items[n-1].type)))rows+=`<li class="tsub">${esc(typeLabel(k))} · ${g.items.filter(x=>bType(x.type)===k).length}</li>`;rows+=ideaRow(i)});
+    return `<details class="sec" data-g="${esc(gk)}" ${secUI("g:"+gk)===false?"":"open"}><summary><span><b class="dl">${esc(g.name)}</b></span> · ${g.items.length}</summary><div class="tframe"><ul class="rows tlist" data-pid="${esc(g.pid)}" data-pname="${esc(g.key==="none"?"":g.name)}">${rows}<li class="ph">Drop here to move to this project</li></ul></div></details>`}).join("");
   if(!noSign)signMissing();
 }
+// перетаскивание идей: как у задач — мышью (сдвиг 5px) или пальцем (удержание ~0.4 с)
+async function saveIdeaOrder(li){
+  const ul=li.parentNode,i=ideas.find(x=>x.id===li.dataset.id);if(!i||!db)return;
+  const ty=el=>bType(ideas.find(x=>x.id===el.dataset.id)?.type);
+  let lis=[...ul.querySelectorAll("li.task")];if(ul.querySelector("li.tsub")||lis.some(x=>ty(x)))lis=lis.filter(x=>ty(x)===bType(i.type));
+  const j=lis.indexOf(li),ord=el=>ideas.find(x=>x.id===el.dataset.id)?.order??0,prev=lis[j-1],next=lis[j+1];
+  const patch={order:prev&&next?(ord(prev)+ord(next))/2:prev?ord(prev)+1:next?ord(next)-1:0};
+  const pid=ul.dataset.pid||null,pname=ul.dataset.pname||null,cur=ideaProj(i);
+  if((cur?cur.id:null)!==pid||(!pid&&(noProj(i.project)?null:i.project)!==pname)){patch.projectId=pid;patch.project=pname}
+  Object.assign(i,patch);
+  try{await db.collection("backlog").doc(i.id).update(patch)}catch{$("bnote").textContent="Not saved. Try again."}
+}
+(()=>{const L=$("ideas");let st=null;
+  L.addEventListener("touchmove",e=>{if(st&&st.armed)e.preventDefault()},{passive:false});
+  L.addEventListener("pointerdown",e=>{
+    if(!db||e.button!==0)return;const h=e.target.closest(".thead");if(!h)return;const li=h.closest("li.task");if(!li||!li.closest("ul.tlist"))return;
+    const touch=e.pointerType!=="mouse";if(!touch)e.preventDefault();
+    st={li,id:e.pointerId,x0:e.clientX,y0:e.clientY,armed:false,moved:false,touch};
+    if(touch)st.timer=setTimeout(()=>{if(st&&!st.armed){navigator.vibrate?.(10);arm()}},420);
+  });
+  function arm(){st.armed=true;ideaDragging=true;st.li.classList.add("dragging");document.body.classList.add("dnd");try{st.li.setPointerCapture(st.id)}catch{}st.y=st.y??st.y0;requestAnimationFrame(tick)}
+  L.addEventListener("pointermove",e=>{if(!st||e.pointerId!==st.id)return;
+    const d=Math.hypot(e.clientX-st.x0,e.clientY-st.y0);
+    if(!st.armed){if(st.touch){if(d>8){clearTimeout(st.timer);st=null}return}if(d<5)return;arm()}
+    e.preventDefault();st.y=e.clientY;place();
+  });
+  function place(){if(!st||!st.armed)return;const li=st.li,y=st.y;
+    {const r=li.getBoundingClientRect();if(y>=r.top&&y<=r.bottom)return}
+    const cands=[...L.querySelectorAll("li.task:not(.dragging),li.ph")].filter(x=>x.offsetParent&&!x.closest("details:not([open])"));
+    let tgt=null,prev=null;for(const c of cands){const r=c.getBoundingClientRect();if(y<r.top+r.height/2){tgt=c;break}prev=c}
+    let ul,before;
+    if(tgt){const det=tgt.closest("details");if(prev&&prev.parentNode!==tgt.parentNode&&y<det.getBoundingClientRect().top){ul=prev.parentNode;before=ul.querySelector("li.ph")}else{ul=tgt.parentNode;before=tgt}}
+    else if(prev){ul=prev.parentNode;before=ul.querySelector("li.ph")}
+    if(ul&&before!==li&&li.nextElementSibling!==before){ul.insertBefore(li,before);st.moved=true}
+  }
+  function tick(){if(!st||!st.armed)return;const y=st.y,h=innerHeight,z=Math.min(90,h*.15);let v=0;
+    if(y<z)v=-Math.ceil((z-y)/z*18);else if(y>h-z)v=Math.ceil((y-(h-z))/z*18);
+    if(v){const se=document.scrollingElement;const b=se.scrollTop;se.scrollTop+=v;if(se.scrollTop!==b)place()}
+    requestAnimationFrame(tick)}
+  const end=async e=>{if(!st||e.pointerId!==st.id)return;const s=st;st=null;clearTimeout(s.timer);if(!s.armed)return;
+    s.li.classList.remove("dragging");document.body.classList.remove("dnd");ideaDragging=false;suppressUntil=Date.now()+150;
+    if(s.moved)await saveIdeaOrder(s.li);
+    renderBacklog(true)};
+  L.addEventListener("pointerup",end);L.addEventListener("pointercancel",end);
+})();
 const isUrl=v=>/^https?:\/\/\S+$/i.test(v);
 const linkLabel=u=>{try{const h=new URL(u).hostname.replace(/^www\./,"");return h}catch{return "Link"}};
 $("newidea").addEventListener("input",e=>{$("ideabtn").disabled=!e.target.value.trim()||!db});
 $("ideaform").addEventListener("submit",async e=>{
   e.preventDefault();const v=$("newidea").value.trim();if(!v||!db)return;$("newidea").value="";$("ideabtn").disabled=true;
-  const top=Math.min(0,...ideas.map(i=>i.order??0))-1;
+  const top=Math.min(0,...ideas.filter(i=>!i.done&&!ideaProj(i)&&noProj(i.project)&&!bType(i.type)).map(i=>i.order??0))-1;
   const data=isUrl(v)?{title:linkLabel(v),links:[{label:linkLabel(v),url:v}]}:{title:v,links:[]};
-  try{const r=await db.collection("backlog").add({...data,description:"",images:[],addedBy:"max",createdAt:new Date().toISOString(),order:top});openIdeas.add(r.id);renderBacklog()}
+  try{await db.collection("backlog").add({...data,description:"",images:[],addedBy:"max",createdAt:new Date().toISOString(),order:top,projectId:null,project:null});renderBacklog()}
   catch{$("newidea").value=v;$("bnote").textContent="Idea wasn't saved. Try again."}
 });
 const upIdea=(id,patch)=>db&&db.collection("backlog").doc(id).update(patch).catch(()=>{$("bnote").textContent="Not saved. Try again."});
@@ -934,12 +1008,19 @@ async function addImages(id,files){
 }
 $("ideafile").addEventListener("change",e=>{if(fileFor)addImages(fileFor,e.target.files);e.target.value=""});
 $("ideas").addEventListener("click",e=>{
-  const h=e.target.closest(".ich");if(h){const id=h.dataset.idea;openIdeas.has(id)?openIdeas.delete(id):openIdeas.add(id);renderBacklog();return}
+  const h=e.target.closest(".ich");if(h){if(Date.now()<suppressUntil)return;const id=h.dataset.idea;openIdeas.has(id)?openIdeas.delete(id):openIdeas.add(id);renderBacklog();return}
+  const ty=e.target.closest("[data-itype]");if(ty){const i=ideas.find(x=>x.id===ty.dataset.idea),k=ty.dataset.itype;if(!i||bType(i.type)===k)return;i.type=k||null;renderBacklog(true);upIdea(i.id,{type:k||null});return}
   const g=e.target.closest(".gi");if(g){openViewer(g.dataset.idea,+g.dataset.n);return}
   const b=e.target.closest(".iimg");if(b){fileFor=b.dataset.idea;$("ideafile").click();return}
   const a=e.target.closest(".iarch");if(a){openIdeas.delete(a.dataset.idea);upIdea(a.dataset.idea,{archived:true});return}
 });
-$("ideas").addEventListener("change",e=>{const s=e.target.closest(".iproj");if(!s)return;const p=projects.find(x=>x.id===s.value);upIdea(s.dataset.idea,{projectId:s.value||null,project:p?p.name:null})});
+function ideaDone(e){const c=e.target.closest(".idone");if(!c)return;const i=ideas.find(x=>x.id===c.dataset.idea);if(!i)return;
+  const patch={done:c.checked,doneAt:c.checked?new Date().toISOString():null};Object.assign(i,patch);renderBacklog(true);upIdea(i.id,patch)}
+$("bdoneList").addEventListener("change",ideaDone);
+$("bdoneList").addEventListener("click",e=>{const h=e.target.closest(".ich");if(h){const id=h.dataset.idea;openIdeas.has(id)?openIdeas.delete(id):openIdeas.add(id);renderBacklog(true);return}
+  const g=e.target.closest(".gi");if(g){openViewer(g.dataset.idea,+g.dataset.n);return}
+  const ty=e.target.closest("[data-itype]");if(ty){const i=ideas.find(x=>x.id===ty.dataset.idea),k=ty.dataset.itype;if(!i||bType(i.type)===k)return;i.type=k||null;renderBacklog(true);upIdea(i.id,{type:k||null})}});
+$("ideas").addEventListener("change",e=>{if(e.target.closest(".idone"))return ideaDone(e);const s=e.target.closest(".iproj");if(!s)return;const p=projects.find(x=>x.id===s.value);upIdea(s.dataset.idea,{projectId:s.value||null,project:p?p.name:null})});
 $("ideas").addEventListener("input",e=>{const t=e.target.closest(".idesc");if(t){t.style.height="auto";t.style.height=t.scrollHeight+2+"px"}});
 $("ideas").addEventListener("focusout",e=>{const t=e.target.closest(".idesc");if(!t)return;const i=ideas.find(x=>x.id===t.dataset.idea);if(i&&(i.description||"")!==t.value)upIdea(i.id,{description:t.value})});
 $("ideas").addEventListener("keydown",e=>{const t=e.target.closest(".ilink");if(!t||e.key!=="Enter")return;e.preventDefault();const v=t.value.trim();if(!isUrl(v))return;
