@@ -529,6 +529,14 @@ html,body{overscroll-behavior:none}
 .ppage section ul:not(.rows)>li{position:relative;padding-left:18px}
 .ppage section ul:not(.rows)>li::before{content:"–";position:absolute;left:2px;color:var(--faint)}
 .pmeta{margin-left:0}
+
+/* тип задачи в раскрытой задаче */
+.ttype{display:flex;flex-wrap:wrap;gap:4px}
+.ttype{margin-left:-9px}
+.ttype button{all:unset;cursor:pointer;font-size:13px;line-height:24px;padding:0 9px;border-radius:7px;color:var(--muted)}
+.ttype button:hover{color:var(--fg)}
+.ttype button[aria-pressed="true"]{background:color-mix(in srgb,var(--fg) 12%,transparent);color:var(--fg)}
+.ttype button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -729,12 +737,16 @@ function taskRow(t,mode){const inP=mode==="proj";
       <span class="title">${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&(closed||inWeek(t.due))?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (!closed&&t.estimate?`<span class="est">${fmtEst(t.estimate)}${r?" · ":""}</span>`:"")+r})()}</span>
     </button>
     ${isOpen?`<div class="tdetail">
+      <div class="ttype" role="group" aria-label="Task type">${[...TYPES,["","Other"]].map(([k,l])=>`<button type="button" data-ttype="${k}" data-tid="${esc(t.id)}" aria-pressed="${(TYPES.some(x=>x[0]===t.type)?t.type:"")===k}" ${db?"":"disabled"}>${k==="call"?"Call":l}</button>`).join("")}</div>
       ${subs.length?`<ul class="subs">${subs.map((x,j)=>`<li class="${x.done?"sdone":""}"><label><input type="checkbox" class="sub" data-tid="${esc(t.id)}" data-sub="${j}" ${x.done?"checked":""} ${db?"":"disabled"}><span>${esc(x.title)}</span></label></li>`).join("")}</ul>`:""}
       ${links.length?`<div class="chips">${links.map(linkChip).join("")}</div>`:""}
       <p>${t.description||t.source?`${esc(t.description||"")}${t.source?`<span class="tsrc">${t.description?" · ":""}${esc(t.source)}</span>`:""}`:`<span class="s" style="color:var(--faint)">No context yet.</span>`}</p>
     </div>`:""}
   </li>`;
 }
+document.addEventListener("click",e=>{const b=e.target.closest(".ttype button");if(!b||!db)return;const id=b.dataset.tid,k=b.dataset.ttype,t=tasks.find(x=>x.id===id);if(!t)return;
+  const cur=TYPES.some(x=>x[0]===t.type)?t.type:"";if(cur===k)return;t.type=k||null;renderTasks();renderProjects();
+  db.collection("tasks").doc(id).update({type:k||null}).catch(()=>{$("tnote").textContent="Couldn't save. Reload the page and try again."})});
 let suppressClick=false,suppressUntil=0;
 function toggleTask(e){const b=e.target.closest("button.thead");if(!b)return;if(suppressClick||Date.now()<suppressUntil){suppressClick=false;return}const id=b.dataset.id;if(!openTasks.has(id)){const t=tasks.find(x=>x.id===id);if(t&&t.unread&&db){t.unread=false;db.collection("tasks").doc(id).update({unread:false}).catch(()=>{})}}openTasks.has(id)?openTasks.delete(id):openTasks.add(id);renderTasks()}
 $("open").addEventListener("click",toggleTask);$("nowList").addEventListener("click",toggleTask);$("groups").addEventListener("click",toggleTask);$("toTasks").addEventListener("click",()=>go("tasks"));$("doneList").addEventListener("click",toggleTask);$("archList").addEventListener("click",toggleTask);
