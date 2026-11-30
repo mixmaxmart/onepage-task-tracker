@@ -600,6 +600,7 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
 .menu .submenu button{grid-template-columns:minmax(0,1fr) 14px}.menu .submenu button>span:first-child:empty{display:none}
 .menu .mico{color:var(--muted);justify-self:center}.menu .del .mico{color:currentColor}
 .mcard .mdur{color:var(--faint);font-size:13px;font-variant-numeric:tabular-nums;flex:none}@media (max-width:520px){.mcard .mdur{display:none}}
+.pagehead{margin:0 0 -8px}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -619,6 +620,7 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
   </div>
 
   <section class="panel" id="digest" role="tabpanel" aria-labelledby="tab-digest">
+    <header class="phead pagehead"><h1>Digest</h1></header>
     <details class="sec" open id="sumSec">
       <summary><b class="dl">Summary</b></summary>
       <div class="secbody digest"><ul id="summary"><li>The summary will appear after the first update.</li></ul></div>
@@ -634,6 +636,7 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
   <section class="panel" id="project" role="tabpanel" hidden><div id="groups"></div></section>
 
   <section class="panel" id="tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+    <header class="phead pagehead"><h1>Tasks</h1></header>
     <form class="composer" id="addform">
       <input id="newtask" type="text" placeholder="Add a task…" aria-label="New task" autocomplete="off">
       <button class="send" type="submit" id="addbtn" disabled aria-label="Add"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 11.5V2.5M3 6.5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -651,10 +654,12 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
   </section>
 
   <section class="panel" id="feed" role="tabpanel" aria-labelledby="tab-feed" hidden>
+    <header class="phead pagehead"><h1>Feed</h1></header>
     <div id="feedDays"><p class="empty">The feed fills in after each update: a summary of the day, calls with their outcomes and closed tasks.</p></div>
   </section>
 
   <section class="panel" id="backlog" role="tabpanel" aria-labelledby="tab-backlog" hidden>
+    <header class="phead pagehead"><h1>Backlog</h1></header>
     <form class="composer" id="ideaform">
       <input id="newidea" type="text" placeholder="Add an idea…" aria-label="New idea" autocomplete="off">
       <button class="send" type="submit" id="ideabtn" disabled aria-label="Add"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 11.5V2.5M3 6.5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -701,7 +706,7 @@ function setTab(name){
   curTab=name;
   for(const b of document.querySelectorAll("#side .sitem"))b.dataset.tab===name?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");
   $("digest").hidden=name!=="digest";$("tasks").hidden=name!=="tasks";$("feed").hidden=name!=="feed";$("backlog").hidden=name!=="backlog";$("project").hidden=!name.startsWith("p/");
-  $("ptitle").textContent=TITLES[name]||"";
+  $("ptitle").textContent="";
   if(name.startsWith("p/"))renderProjects();
 }
 function go(name){const again=name.startsWith("p/")&&curTab===name;if(again){(UI.ptab||(UI.ptab={}))[name.slice(2)]="overview";saveUI()}setTab(name);if(again)renderProjects();history.replaceState(null,"","#"+name);$("shell").classList.remove("sopen");scrollTo(0,0)}
