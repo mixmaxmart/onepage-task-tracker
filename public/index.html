@@ -793,6 +793,15 @@ details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{
 .tpills.stack:not(:hover):not(:focus-within) .tpill:nth-last-child(n+4){display:none}
 .tpills.stack:is(:hover,:focus-within) .tpill+.tpill{margin-top:6px}
 @media (prefers-reduced-motion:reduce){.tpills.stack .tpill{transition:none}}
+/* карточки таймеров: матовое стекло и мягкое свечение своего цвета */
+.tpills .tpill,.top .tpill{-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tm) 14%,transparent),0 6px 22px -8px color-mix(in srgb,var(--tm) 45%,transparent)}
+.tpills.stack:not(:hover):not(:focus-within) .tpill:not(:last-child){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tm) 12%,transparent)}
+.tpill.idle{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 6%,transparent)!important}
+.tpill .tdot{display:none}
+/* пауза мигает */
+.tpill.paused .tpc{animation:tblink 1.4s ease-in-out infinite}
+@keyframes tblink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tpill.paused .tpc{animation:none}}
 /* затреканное время остаётся плашкой в строке и после стопа */
 .task.tracked .tplay{display:flex}
 .task.tracked .thead .right{display:none}
@@ -1195,7 +1204,7 @@ function stopTimer(id){const t=tasks.find(x=>x.id===id);if(!t||!t.timerAt||!db)r
 // В верхней строке на телефоне — только первая плашка и «+N».
 // Пауза: таймер остановлен сегодня, задача открыта — плашка остаётся серой с пометкой Paused.
 const isTodayIso=iso=>!!iso&&new Date(iso).toDateString()===new Date().toDateString();
-function pillHtml(t,more){const on=!!t.timerAt,ps=!on&&isTodayIso(t.pausedAt);return `<div class="tpill${on?"":" idle"}${on&&isOver(t)?" over":""}" data-tid="${esc(t.id)}" role="timer"><button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc"><span class="tdot" aria-hidden="true"></span>${on?`<span data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:`<span>${fmtSpent(spentMin(t))||"0m"}${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}${ps?`<span class="tce"> · Paused</span>`:""}</span>`}</span></button>${more?`<span class="tmore">+${more}</span>`:""}<button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="${on?"Pause":"Resume"} timer" title="${on?"Pause":"Resume"} timer">${tico(on?"stop":"play")}</button></div>`}
+function pillHtml(t,more){const on=!!t.timerAt,ps=!on&&isTodayIso(t.pausedAt);return `<div class="tpill${on?"":" idle"}${ps?" paused":""}${on&&isOver(t)?" over":""}" data-tid="${esc(t.id)}" role="timer"><button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc"><span class="tdot" aria-hidden="true"></span>${on?`<span data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:`<span>${fmtSpent(spentMin(t))||"0m"}${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}${ps?`<span class="tce"> · Paused</span>`:""}</span>`}</span></button>${more?`<span class="tmore">+${more}</span>`:""}<button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="${on?"Pause":"Resume"} timer" title="${on?"Pause":"Resume"} timer">${tico(on?"stop":"play")}</button></div>`}
 function renderTimer(){const runs=tasks.filter(x=>x.timerAt).sort((a,b)=>a.timerAt<b.timerAt?1:-1);let last=null;try{last=localStorage.getItem("radar.lastTimer")}catch{}
   if(runs[0]&&runs[0].id!==last){try{localStorage.setItem("radar.lastTimer",runs[0].id)}catch{}last=runs[0].id}
   const paused=tasks.filter(x=>!x.timerAt&&isOpenSt(x)&&isTodayIso(x.pausedAt)).sort((a,b)=>a.pausedAt<b.pausedAt?1:-1);
