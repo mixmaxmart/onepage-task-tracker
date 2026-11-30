@@ -327,8 +327,8 @@ img,video{max-width:100%}
 @media (max-width:520px){input,select,textarea{font-size:16px!important}}
 .task input:checked{background:var(--faint)!important;border-color:var(--faint)!important}
 .si.done{border-color:var(--faint)!important;background:var(--faint)!important}
-.tlist>li.tsub{list-style:none;font-size:14px;color:var(--faint);padding:10px 10px 4px;letter-spacing:.01em}
-.tlist>li.tsub:first-child{padding-top:4px}
+.tlist>li.tsub,#nowSec .rows>li.tsub{list-style:none;font-size:14px;color:var(--faint);padding:10px 10px 4px;letter-spacing:.01em}
+.tlist>li.tsub:first-child,#nowSec .rows>li.tsub:first-child{padding-top:4px}
 .rows>li.tsub+li.task::before{content:none}
 .menu .submenu{position:absolute;left:calc(100% + 4px);min-width:180px;z-index:51}
 .menu .submenu.left{left:auto;right:calc(100% + 4px)}
@@ -1360,7 +1360,7 @@ function renderTasks(){if(dragging){pendingRender=true;return}pendingRender=fals
    const act=open.filter(isOpenSt);
    const near=act.filter(t=>t.due&&t.due<=today).sort((a,b)=>(a.due<b.due?-1:a.due>b.due?1:(a.order??500)-(b.order??500)));
    const pick=near;
-   $("nowList").innerHTML=pick.length?pick.map(taskRow).join(""):`<li class="empty">Nothing for today.</li>`;$("nowSec").hidden=false;
+   $("nowList").innerHTML=pick.length?typedRows(pick):`<li class="empty">Nothing for today.</li>`;$("nowSec").hidden=false;
    $("toTasks").textContent=open.filter(isOpenSt).length>pick.length?`All tasks · ${open.filter(isOpenSt).length}`:"All tasks";}
   $("doneSec").hidden=!done.length;
   renderFeed();renderCalendar();renderBoard();
