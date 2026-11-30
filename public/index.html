@@ -692,37 +692,43 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 }
 
 /* ---------- трекер времени ---------- */
+:root{--tm:var(--ok);--tmbg:color-mix(in srgb,var(--ok) 16%,transparent)}
 .menu .tico{color:var(--muted);justify-self:center}
-.task .tplay{all:unset;box-sizing:border-box;position:absolute;right:6px;top:5px;height:26px;min-width:26px;padding:0 5px;border-radius:7px;display:none;align-items:center;justify-content:center;gap:6px;color:var(--faint);cursor:pointer;font-size:13px;font-variant-numeric:tabular-nums}
-.task .tplay:hover{color:var(--fg);background:var(--pill)}
+.task.timable .thead .right{min-width:24px}
+.task .tplay{all:unset;box-sizing:border-box;position:absolute;right:6px;top:6px;height:24px;min-width:24px;padding:0;border-radius:6px;display:none;align-items:center;justify-content:center;gap:6px;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--muted);cursor:pointer;font-size:13px;font-variant-numeric:tabular-nums}
+.task .tplay:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 14%,transparent)}
+.task .tplay .tico,.tpill .tps .tico{width:10px;height:10px}
 .task .tplay:focus-visible{outline:2px solid var(--accent);display:flex}
 .task.timable:hover .tplay,.task.running .tplay{display:flex}
-.task.timable:hover .thead{padding-right:34px}
+.task.timable:hover .thead .right{visibility:hidden}
 .task.running .thead{padding-right:128px}
 .task.running .thead .right{display:none}
-.task .tplay.on{color:var(--accent)}
-.task .tplay.on:hover{background:var(--bubble)}
-.tclock{color:var(--accent);font-weight:500}.tclock .tce{color:var(--faint);font-weight:400}
-.tclock .over,.spent .over,.tpc .over{color:var(--bad)}
+.task .tplay.on{padding:0 4px 0 8px;background:var(--tmbg);color:var(--tm)}
+.task .tplay.on:hover{background:color-mix(in srgb,var(--tm) 26%,transparent)}
+.task .tplay.on.over{--tm:var(--bad);--tmbg:color-mix(in srgb,var(--bad) 16%,transparent)}
+.tclock{color:var(--tm);font-weight:500}.tclock .tce{color:var(--tm);opacity:.65;font-weight:400}
 .spent{color:var(--faint)}.spent>span:first-child{color:var(--muted)}.spent>span.over{color:var(--bad)}
-.task.dragging .tplay{display:none}
-.tpill{display:flex;align-items:center;gap:2px;padding:2px;border-radius:10px;background:var(--bubble)}
+.task.dragging .tplay,.task.overlay .tplay{display:none}
+/* плашка идущего таймера */
+.tpill{display:flex;align-items:center;gap:2px;padding:2px;border-radius:10px;background:var(--tmbg);color:var(--tm)}
+.tpill.over{--tm:var(--bad);--tmbg:color-mix(in srgb,var(--bad) 16%,transparent)}
 .tpill[hidden]{display:none!important}
 .side .tpill{margin:-6px 0 0}
 .tpill .tpt{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:6px 8px 6px 10px;border-radius:8px;cursor:pointer}
-.tpill .tdot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none;animation:tpulse 1.6s ease-in-out infinite}
+.tpill .tdot{width:7px;height:7px;border-radius:50%;background:var(--tm);flex:none;animation:tpulse 1.6s ease-in-out infinite}
 .tpill .tpn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg);font-size:13px}
-.tpill .tpc{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:500;font-size:13px}
-.tpill .tce{color:var(--faint);font-weight:400}
-.tpill .tps{all:unset;flex:none;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--accent);cursor:pointer}
-.tpill .tps:hover{background:var(--pill)}
+.tpill .tpc{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;color:var(--tm);font-weight:500;font-size:13px}
+.tpill .tpe,.tpill .tce{color:var(--tm);opacity:.65;font-weight:400}
+.tpill .tps{all:unset;flex:none;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--tm);cursor:pointer}
+.tpill .tps:hover{background:color-mix(in srgb,var(--tm) 18%,transparent)}
 .tpill button:focus-visible{outline:2px solid var(--accent)}
 @keyframes tpulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.tpill .tdot{animation:none}}
-@media (hover:none){.task.timable:hover .tplay{display:none}.task.timable:hover .thead{padding-right:4px}.task.running .tplay{display:flex}.task.running .thead{padding-right:128px}}
+@media (hover:none){.task.timable:hover .tplay{display:none}.task.timable:hover .thead .right{visibility:visible}.task.running .tplay{display:flex}}
 .top .tpill{display:none}
 @media (max-width:720px){
-  .top .tpill{display:flex;margin-left:auto;min-width:0;max-width:240px;flex:0 1 auto}
+  .top{display:flex;align-items:center;gap:8px}
+  .top .tpill{display:flex;margin:0 0 0 auto;min-width:0;max-width:260px;flex:0 1 auto}
   .top .tpill .tpt{flex-direction:row;align-items:center;gap:8px;padding:4px 6px 4px 10px}
   .top .tpill .tpn{flex:1}
 }
@@ -987,22 +993,23 @@ function typedRows(ts,mi){const hasM=mi&&mi.n>0;if(!hasM&&!ts.some(t=>t.type))re
   const known=TYPES.map(x=>x[0]),groups=[...TYPES,["","Other"]].map(([k,l])=>[k,l,ts.filter(t=>k?t.type===k:!known.includes(t.type))]).filter(g=>g[2].length||(hasM&&g[0]==="call"));
   return groups.map(([k,l,g])=>{const wm=hasM&&k==="call";const m=g.filter(isOpenSt).reduce((n,t)=>n+(t.estimate||0),0)+(wm?mi.m:0),n=g.length+(wm?mi.n:0);return `<li class="tsub" data-type="${k}">${l} · ${n}${m?` · ~${fmtEst(m)}`:""}</li>`+(wm?`<li class="mli">${mi.html}</li>`:"")+g.map(taskRow).join("")}).join("")}
 // ---------- трекер времени: tracked — накопленные минуты, timerAt — старт идущего таймера; один таймер на всё ----------
-const TICO={"play": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M1 9C1 4.58168 4.58179 1 9 1C13.4182 1 17 4.58168 17 9C17 13.4183 13.4182 17 9 17C4.58179 17 1 13.4183 1 9Z\" fill=\"currentColor\" fill-opacity=\"0.4\" data-color=\"color-2\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M6.49896 6.87101C6.49896 5.905 7.54669 5.30636 8.37852 5.79096L12.0298 7.92011C12.857 8.40249 12.857 9.59852 12.0298 10.0809L8.37879 12.2099C7.54696 12.6945 6.49896 12.096 6.49896 11.13V6.87101Z\" fill=\"currentColor\"></path>", "stop": "<circle cx=\"9\" cy=\"9\" r=\"8\" fill=\"currentColor\" opacity=\".4\" stroke-width=\"0\" data-color=\"color-2\"></circle><rect x=\"5.5\" y=\"5.5\" width=\"7\" height=\"7\" rx=\"1.75\" ry=\"1.75\" stroke-width=\"0\" fill=\"currentColor\"></rect>", "watch": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M2 10C2 6.134 5.13377 3 9 3C12.8662 3 16 6.134 16 10C16 13.866 12.8662 17 9 17C5.13377 17 2 13.866 2 10Z\" fill=\"currentColor\" fill-opacity=\"0.4\" data-color=\"color-2\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M6.1717 7.17167C6.46459 6.87877 6.93946 6.87877 7.23236 7.17166L9.53036 9.46966C9.82325 9.76255 9.82325 10.2374 9.53036 10.5303C9.23746 10.8232 8.76259 10.8232 8.4697 10.5303L6.1717 8.23233C5.8788 7.93943 5.8788 7.46456 6.1717 7.17167Z\" fill=\"currentColor\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M13.7197 2.21967C14.0126 1.92678 14.4874 1.92678 14.7803 2.21967L16.7803 4.21967C17.0732 4.51256 17.0732 4.98744 16.7803 5.28033C16.4874 5.57322 16.0126 5.57322 15.7197 5.28033L13.7197 3.28033C13.4268 2.98744 13.4268 2.51256 13.7197 2.21967Z\" fill=\"currentColor\"></path> <path d=\"M6.75 0.5C6.33579 0.5 6 0.835786 6 1.25C6 1.66421 6.33579 2 6.75 2H8.25V3.0397C8.4964 3.01346 8.74663 3 9 3C9.25337 3 9.5036 3.01346 9.75 3.0397V2H11.25C11.6642 2 12 1.66421 12 1.25C12 0.835786 11.6642 0.5 11.25 0.5H6.75Z\" fill=\"currentColor\"></path>"};
+const TICO={"play": "<path d=\"M15.1,7.478L5.608,2.222c-.553-.306-1.206-.297-1.749,.023-.538,.317-.859,.877-.859,1.499V14.256c0,.622,.321,1.182,.859,1.499,.279,.164,.586,.247,.895,.247,.293,0,.586-.075,.854-.223l9.491-5.256c.556-.307,.901-.891,.901-1.522s-.345-1.215-.9-1.522Z\" fill=\"currentColor\"></path>", "stop": "<rect x=\"2\" y=\"2\" width=\"14\" height=\"14\" rx=\"2.75\" ry=\"2.75\" fill=\"currentColor\"></rect>", "watch": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M2 10C2 6.134 5.13377 3 9 3C12.8662 3 16 6.134 16 10C16 13.866 12.8662 17 9 17C5.13377 17 2 13.866 2 10Z\" fill=\"currentColor\" fill-opacity=\"0.4\" data-color=\"color-2\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M6.1717 7.17167C6.46459 6.87877 6.93946 6.87877 7.23236 7.17166L9.53036 9.46966C9.82325 9.76255 9.82325 10.2374 9.53036 10.5303C9.23746 10.8232 8.76259 10.8232 8.4697 10.5303L6.1717 8.23233C5.8788 7.93943 5.8788 7.46456 6.1717 7.17167Z\" fill=\"currentColor\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M13.7197 2.21967C14.0126 1.92678 14.4874 1.92678 14.7803 2.21967L16.7803 4.21967C17.0732 4.51256 17.0732 4.98744 16.7803 5.28033C16.4874 5.57322 16.0126 5.57322 15.7197 5.28033L13.7197 3.28033C13.4268 2.98744 13.4268 2.51256 13.7197 2.21967Z\" fill=\"currentColor\"></path> <path d=\"M6.75 0.5C6.33579 0.5 6 0.835786 6 1.25C6 1.66421 6.33579 2 6.75 2H8.25V3.0397C8.4964 3.01346 8.74663 3 9 3C9.25337 3 9.5036 3.01346 9.75 3.0397V2H11.25C11.6642 2 12 1.66421 12 1.25C12 0.835786 11.6642 0.5 11.25 0.5H6.75Z\" fill=\"currentColor\"></path>"};
 const tico=k=>`<svg class="tico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${TICO[k]}</svg>`;
 const spentMin=(t,at=Date.now())=>(t.tracked||0)+(t.timerAt?Math.max(0,(at-Date.parse(t.timerAt))/60000):0);
 const clockF=m=>{const s=Math.floor(m*60),h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60,p=n=>String(n).padStart(2,"0");return h?`${h}:${p(mm)}:${p(ss)}`:`${mm}:${p(ss)}`};
 const fmtSpent=m=>m<=0?"":m<1?"<1m":m<60?`${Math.round(m)}m`:`${Math.floor(m/60)}h${Math.round(m%60)?" "+Math.round(m%60)+"m":""}`;
 const stopPatch=t=>({tracked:Math.round(spentMin(t)*100)/100,timerAt:null});
-const clockHtml=t=>{const m=spentMin(t),over=t.estimate&&m>t.estimate;return `<span${over?' class="over"':""}>${clockF(m)}</span>${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}`};
+const isOver=t=>!!t.estimate&&spentMin(t)>t.estimate;
+const clockHtml=t=>{const m=spentMin(t);return `<span>${clockF(m)}</span>${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}`};
 const spentHtml=t=>{const m=spentMin(t);if(!m)return "";const over=t.estimate&&m>t.estimate;return `<span class="spent" title="Tracked ${fmtSpent(m)}${t.estimate?" of "+fmtSpent(t.estimate)+" estimate":""}"><span${over?' class="over"':""}>${fmtSpent(m)}</span>${t.estimate?" / ":""}</span>`};
-const timerBtn=t=>{const on=!!t.timerAt;return `<button type="button" class="tplay${on?" on":""}" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer: ${esc(t.title)}" title="${on?"Stop":"Start"} timer">${on?`<span class="tclock" data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:""}${tico(on?"stop":"play")}</button>`};
+const timerBtn=t=>{const on=!!t.timerAt;return `<button type="button" class="tplay${on?" on":""}${on&&isOver(t)?" over":""}" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer: ${esc(t.title)}" title="${on?"Stop":"Start"} timer">${on?`<span class="tclock" data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:""}${tico(on?"stop":"play")}</button>`};
 function saveTimer(t,p){Object.assign(t,p);db.collection("tasks").doc(t.id).update(p).catch(()=>{$("tnote").textContent="Timer wasn't saved. Try again."})}
 function startTimer(id){if(!db)return;for(const x of tasks)if(x.timerAt&&x.id!==id)saveTimer(x,stopPatch(x));const t=tasks.find(x=>x.id===id);if(!t||t.timerAt)return;
   saveTimer(t,{timerAt:new Date().toISOString(),...(st(t)==="todo"?{status:"progress",done:false}:{})});renderTasks();renderProjects();renderTimer()}
 function stopTimer(id){const t=tasks.find(x=>x.id===id);if(!t||!t.timerAt||!db)return;saveTimer(t,stopPatch(t));renderTasks();renderProjects();renderTimer()}
-function renderTimer(){const t=tasks.find(x=>x.timerAt);for(const el of document.querySelectorAll(".tpill")){el.hidden=!t;if(!t){el.innerHTML="";continue}
+function renderTimer(){const t=tasks.find(x=>x.timerAt);for(const el of document.querySelectorAll(".tpill")){el.hidden=!t;el.classList.toggle("over",!!t&&isOver(t));if(!t){el.innerHTML="";continue}
   el.innerHTML=`<button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc"><span class="tdot" aria-hidden="true"></span><span data-pclock="1">${clockHtml(t)}</span></span></button><button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="Stop timer" title="Stop timer">${tico("stop")}</button>`}}
-setInterval(()=>{const t=tasks.find(x=>x.timerAt);if(!t)return;const h=clockHtml(t);for(const el of document.querySelectorAll(`[data-clock="${CSS.escape(t.id)}"],[data-pclock]`))el.innerHTML=h},1000);
+setInterval(()=>{const t=tasks.find(x=>x.timerAt);if(!t)return;const h=clockHtml(t),ov=isOver(t);for(const el of document.querySelectorAll(".tpill,.tplay.on"))el.classList.toggle("over",ov);for(const el of document.querySelectorAll(`[data-clock="${CSS.escape(t.id)}"],[data-pclock]`))el.innerHTML=h},1000);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-timer]");if(b){e.stopPropagation();const t=tasks.find(x=>x.id===b.dataset.timer);if(t)t.timerAt?stopTimer(t.id):startTimer(t.id);return}
   const g=e.target.closest(".tpill [data-goto]");if(g){const id=g.dataset.goto;go("tasks");setTimeout(()=>document.querySelector(`#open li[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center"}),50)}},true);
 function taskRow(t,mode){const inP=mode==="proj",inB=mode==="board";
