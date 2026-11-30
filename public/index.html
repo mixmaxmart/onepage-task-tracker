@@ -853,16 +853,16 @@ details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{
 @media (max-width:520px){body{padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px))}}
 /* Телефон (30 Nov, 2): таймер-островок снизу над таб-баром; шапка — прогрессивный блюр под статус-баром;
    --vbfix: iOS в режиме «на экран Домой» иногда отдаёт окно короче экрана, и fixed bottom:0 висит выше края — компенсируем */
-:root{--vbfix:0px}
+:root{--vbfix:0px;--stfix:0px}
 .pblur{display:none}
 @media (max-width:720px){
   .tabbar{bottom:calc(-1 * var(--vbfix))}
   .top{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px) - var(--vbfix))}
-  body{padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
+  body{padding-top:calc(env(safe-area-inset-top,0px) - var(--stfix) + 8px)}
   .wrap{padding-top:0}
   body:has(.top .tpill){padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}
   body::before{display:none}
-  .pblur{display:block;position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 28px);z-index:34;pointer-events:none}
+  .pblur{display:block;position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) - var(--stfix) + 28px);z-index:34;pointer-events:none}
   .pblur i{position:absolute;inset:0;display:block}
   .pblur i:nth-child(1){-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 60%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 60%,transparent 100%)}
   .pblur i:nth-child(2){-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 40%,transparent 80%);mask-image:linear-gradient(to bottom,#000 0,#000 40%,transparent 80%)}
@@ -989,7 +989,13 @@ function setTab(name){
 }
 function go(name){const again=name.startsWith("p/")&&curTab===name;if(again){(UI.ptab||(UI.ptab={}))._="overview";saveUI()}setTab(name);if(again)renderProjects();history.replaceState(null,"","#"+name);$("shell").classList.remove("sopen");scrollTo(0,0)}
 // iOS PWA: если окно короче экрана, fixed-элементы снизу висят выше края — сдвигаем таб-бар на разницу
-(()=>{if(!navigator.standalone)return;const fix=()=>{const sh=matchMedia("(orientation:portrait)").matches?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);const g=Math.round(sh-innerHeight);document.documentElement.style.setProperty("--vbfix",(g>0&&g<140?g:0)+"px")};fix();addEventListener("resize",fix);addEventListener("orientationchange",()=>setTimeout(fix,300))})();
+(()=>{if(!navigator.standalone)return;const pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)";document.body.appendChild(pr);
+  // iOS в режиме «на экран Домой» бывает в двух сломанных состояниях: (A) окно начинается под статус-баром, но короче экрана на обе safe-зоны —
+  // таб-бар висит выше края; (B) окно уже сдвинуто вниз на статус-бар, а env(safe-area-inset-top) всё равно отдаёт его высоту — двойной отступ сверху.
+  const fix=()=>{const top=pr.getBoundingClientRect().height,sh=matchMedia("(orientation:portrait)").matches?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),g=Math.round(sh-innerHeight);
+    let vb=0,st=0;if(top>0&&Math.abs(g-top)<=6)st=top;else if(g>0&&g<140)vb=g;
+    const r=document.documentElement.style;r.setProperty("--vbfix",vb+"px");r.setProperty("--stfix",st+"px")};
+  fix();addEventListener("resize",fix);addEventListener("orientationchange",()=>setTimeout(fix,300));addEventListener("pageshow",fix);document.addEventListener("visibilitychange",()=>setTimeout(fix,100))})();
 {const b=document.createElement("div");b.className="pblur";b.setAttribute("aria-hidden","true");b.innerHTML="<i></i><i></i><i></i><i></i>";document.body.appendChild(b)}
 // ---------- Телефон: нижний таб-бар (иконки и подписи берём из сайдбара) ----------
 (()=>{const bar=document.createElement("nav");bar.className="tabbar";bar.setAttribute("aria-label","Sections");
