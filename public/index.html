@@ -858,7 +858,8 @@ details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{
 @media (max-width:720px){
   .tabbar{bottom:calc(-1 * var(--vbfix))}
   .top{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px) - var(--vbfix))}
-  .wrap{padding-top:4px}
+  body{padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
+  .wrap{padding-top:0}
   body:has(.top .tpill){padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}
   body::before{display:none}
   .pblur{display:block;position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 28px);z-index:34;pointer-events:none}
