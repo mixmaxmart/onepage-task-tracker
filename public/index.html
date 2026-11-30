@@ -760,6 +760,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 .tpill{display:flex;align-items:flex-start;gap:2px;padding:2px;border-radius:10px;background:var(--tmbg);color:var(--tm)}
 .tpill.over{--tm:var(--bad);--tmbg:color-mix(in srgb,var(--bad) 16%,transparent)}
 .tpill[hidden]{display:none!important}
+.tpill.idle .tdot{animation:none;opacity:.6}
 .tpills{display:flex;flex-direction:column;gap:6px}.tpills:empty{display:none}
 .tpill .tmore{flex:none;align-self:center;font-size:12px;font-variant-numeric:tabular-nums;color:var(--tm);padding:0 2px}
 .top .tpills{display:none}
@@ -780,6 +781,18 @@ details.daysec>summary{display:flex}
 details.daysec>summary .dlab{min-width:0}
 details.daysec>summary .dsum{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{color:var(--bad)}
+/* низ сайдбара: таймеры и «Updated» прибиты к низу, всё выше скроллится под ними с лёгким фейдом */
+.side .sbottom{position:sticky;bottom:-16px;z-index:2;background:var(--bg);padding-top:8px;padding-bottom:16px;margin-bottom:-16px}
+.side .sbottom::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:28px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
+/* несколько таймеров: стопка, новая плашка снизу; по наведению раскрывается */
+.tpills.stack{gap:0}
+.tpills.stack .tpill{transition:max-height .22s ease,opacity .18s ease,transform .22s ease,margin .22s ease;max-height:240px;overflow:hidden}
+.tpills.stack:not(:hover):not(:focus-within) .tpill:not(:last-child){max-height:10px;margin-bottom:-4px;opacity:.85;transform:scale(.94);transform-origin:bottom center;pointer-events:none}
+.tpills.stack:not(:hover):not(:focus-within) .tpill:not(:last-child)>*{visibility:hidden}
+.tpills.stack:not(:hover):not(:focus-within) .tpill:nth-last-child(3){transform:scale(.88)}
+.tpills.stack:not(:hover):not(:focus-within) .tpill:nth-last-child(n+4){display:none}
+.tpills.stack:is(:hover,:focus-within) .tpill+.tpill{margin-top:6px}
+@media (prefers-reduced-motion:reduce){.tpills.stack .tpill{transition:none}}
 /* затреканное время остаётся плашкой в строке и после стопа */
 .task.tracked .tplay{display:flex}
 .task.tracked .thead .right{display:none}
@@ -1158,7 +1171,7 @@ const clockF=m=>{const s=Math.floor(m*60),h=Math.floor(s/3600),mm=Math.floor(s%3
 const fmtSpent=m=>m<=0?"":m<1?"1m":m<60?`${Math.round(m)}m`:`${Math.floor(m/60)}h${Math.round(m%60)?" "+Math.round(m%60)+"m":""}`;
 // Длина сессии: меньше 2 секунд — случайный клик, не считаем; иначе минимум минута.
 const sessionMin=(timerAt,at=Date.now())=>{const m=(at-Date.parse(timerAt))/60000;return m<2/60?0:Math.max(1,m)};
-const stopPatch=t=>({tracked:Math.round(((t.tracked||0)+sessionMin(t.timerAt))*100)/100,timerAt:null});
+const stopPatch=t=>({tracked:Math.round(((t.tracked||0)+sessionMin(t.timerAt))*100)/100,timerAt:null,pausedAt:new Date().toISOString()});
 // Сумма по задачам с учётом параллельных таймеров: пересечения по времени считаются один раз (журнал time + идущие таймеры).
 let timeLog=[];
 function groupTracked(ts,at=Date.now()){const ids=new Set(ts.map(t=>t.id)),logged={},iv=[];
@@ -1176,16 +1189,20 @@ const timerBtn=t=>{const on=!!t.timerAt,idle=!on&&spentMin(t)>0;return `<button 
 function saveTimer(t,p){Object.assign(t,p);db.collection("tasks").doc(t.id).update(p).catch(()=>{$("tnote").textContent="Timer wasn't saved. Try again."})}
 let justStarted={id:"",at:0};
 function startTimer(id){justStarted={id,at:Date.now()};if(!db)return;const t=tasks.find(x=>x.id===id);if(!t||t.timerAt)return;
-  saveTimer(t,{timerAt:new Date().toISOString(),...(st(t)==="todo"?{status:"progress",done:false}:{})});renderTasks();renderProjects();renderTimer()}
+  saveTimer(t,{timerAt:new Date().toISOString(),pausedAt:null,...(st(t)==="todo"?{status:"progress",done:false}:{})});renderTasks();renderProjects();renderTimer()}
 function stopTimer(id){const t=tasks.find(x=>x.id===id);if(!t||!t.timerAt||!db)return;logSession(t);saveTimer(t,stopPatch(t));renderTasks();renderProjects();renderTimer()}
 // Плашки идущих таймеров (по одной на таймер, параллельно можно). Ни один не идёт — последняя задача с Play (id хранится локально).
 // В верхней строке на телефоне — только первая плашка и «+N».
-function pillHtml(t,more){const on=!!t.timerAt;return `<div class="tpill${on?"":" idle"}${on&&isOver(t)?" over":""}" data-tid="${esc(t.id)}" role="timer"><button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc">${on?`<span class="tdot" aria-hidden="true"></span><span data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:`<span>${fmtSpent(spentMin(t))||"0m"}${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}</span>`}</span></button>${more?`<span class="tmore">+${more}</span>`:""}<button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer" title="${on?"Stop":"Start"} timer">${tico(on?"stop":"play")}</button></div>`}
+// Пауза: таймер остановлен сегодня, задача открыта — плашка остаётся серой с пометкой Paused.
+const isTodayIso=iso=>!!iso&&new Date(iso).toDateString()===new Date().toDateString();
+function pillHtml(t,more){const on=!!t.timerAt,ps=!on&&isTodayIso(t.pausedAt);return `<div class="tpill${on?"":" idle"}${on&&isOver(t)?" over":""}" data-tid="${esc(t.id)}" role="timer"><button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc"><span class="tdot" aria-hidden="true"></span>${on?`<span data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:`<span>${fmtSpent(spentMin(t))||"0m"}${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}${ps?`<span class="tce"> · Paused</span>`:""}</span>`}</span></button>${more?`<span class="tmore">+${more}</span>`:""}<button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="${on?"Pause":"Resume"} timer" title="${on?"Pause":"Resume"} timer">${tico(on?"stop":"play")}</button></div>`}
 function renderTimer(){const runs=tasks.filter(x=>x.timerAt).sort((a,b)=>a.timerAt<b.timerAt?1:-1);let last=null;try{last=localStorage.getItem("radar.lastTimer")}catch{}
   if(runs[0]&&runs[0].id!==last){try{localStorage.setItem("radar.lastTimer",runs[0].id)}catch{}last=runs[0].id}
-  const idle=runs.length?null:tasks.find(x=>x.id===last&&isOpenSt(x));
+  const paused=tasks.filter(x=>!x.timerAt&&isOpenSt(x)&&isTodayIso(x.pausedAt)).sort((a,b)=>a.pausedAt<b.pausedAt?1:-1);
+  const idle=runs.length||paused.length?null:tasks.find(x=>x.id===last&&isOpenSt(x));
+  const all=[...runs,...paused,...(idle?[idle]:[])];
   for(const el of document.querySelectorAll(".tpills")){const top=el.dataset.mode==="top";
-    el.innerHTML=runs.length?(top?pillHtml(runs[0],runs.length-1):runs.map(t=>pillHtml(t,0)).join("")):idle?pillHtml(idle,0):""}}
+    el.classList.toggle("stack",!top&&all.length>1);el.innerHTML=!all.length?"":top?pillHtml(all[0],all.length-1):[...all].reverse().map(t=>pillHtml(t,0)).join("")}}
 setInterval(()=>{for(const t of tasks){if(!t.timerAt)continue;const h=clockHtml(t),ov=isOver(t);for(const el of document.querySelectorAll(`.tplay.on[data-timer="${CSS.escape(t.id)}"],.tpill[data-tid="${CSS.escape(t.id)}"]`))el.classList.toggle("over",ov);for(const el of document.querySelectorAll(`[data-clock="${CSS.escape(t.id)}"]`))if(el.innerHTML!==h)el.innerHTML=h}},1000);
 // Тап по кнопке таймера на iPad: часы внутри кнопки перерисовываются каждую секунду, и click иногда уходит на строку задачи.
 // Запоминаем, на какой кнопке таймера начался тап, и засчитываем click по ней.
