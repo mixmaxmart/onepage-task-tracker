@@ -750,7 +750,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 .task.timable:hover .thead .right{visibility:hidden}
 .task.running .thead{padding-right:128px}
 .task.running .thead .right{display:none}
-.task .tplay.on{padding:0 4px 0 8px;background:var(--tmbg);color:var(--tm)}
+.task .tplay.on{background:var(--tmbg);color:var(--tm)}
 .task .tplay.on:hover{background:color-mix(in srgb,var(--tm) 26%,transparent)}
 .task .tplay.on.over{--tm:var(--bad);--tmbg:color-mix(in srgb,var(--bad) 16%,transparent)}
 .tclock{color:var(--tm);font-weight:500}.tclock .tce{color:var(--tm);opacity:.65;font-weight:400}
@@ -772,6 +772,17 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 .tpill button:focus-visible{outline:2px solid var(--accent)}
 @keyframes tpulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.tpill .tdot{animation:none}}
+/* запуск таймера: кнопка Play разворачивается в плашку, стоп остаётся на месте Play; активная строка подсвечена */
+.task.running,.task.running:hover,.task.running.open{background:color-mix(in srgb,var(--tm) 9%,transparent)}
+.task .tplay.on{padding:0 7px 0 8px}
+.task .tplay.on .tclock{display:inline-block;overflow:hidden;white-space:nowrap}
+.task .tplay.on.grow .tclock{animation:tgrow .28s cubic-bezier(.2,.8,.2,1) both}
+.task .tplay.on.grow{animation:tfill .28s ease both}
+.task .tplay.on.grow .tico{animation:tmorph .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tgrow{from{max-width:0;opacity:0}to{max-width:120px;opacity:1}}
+@keyframes tfill{from{background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--muted)}}
+@keyframes tmorph{from{transform:scale(.6) rotate(-90deg);border-radius:50%}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.task .tplay.on.grow,.task .tplay.on.grow .tclock,.task .tplay.on.grow .tico{animation:none}}
 @media (hover:none){.task.timable:hover .tplay{display:none}.task.timable:hover .thead .right{visibility:visible}.task.running .tplay{display:flex}}
 .top .tpill{display:none}
 @media (max-width:720px){
@@ -780,6 +791,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}
   .top .tpill .tpt{flex-direction:row;align-items:center;gap:8px;padding:4px 6px 4px 10px}
   .top .tpill .tpn{flex:1}
 }
+#open details.sec[data-k="inbox"] .tframe{box-shadow:none;outline:1px dashed var(--line2);outline-offset:-1px}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -1050,9 +1062,10 @@ const stopPatch=t=>({tracked:Math.round(spentMin(t)*100)/100,timerAt:null});
 const isOver=t=>!!t.estimate&&spentMin(t)>t.estimate;
 const clockHtml=t=>{const m=spentMin(t);return `<span>${clockF(m)}</span>${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}`};
 const spentHtml=t=>{const m=spentMin(t);if(!m)return "";const over=t.estimate&&m>t.estimate;return `<span class="spent" title="Tracked ${fmtSpent(m)}${t.estimate?" of "+fmtSpent(t.estimate)+" estimate":""}"><span${over?' class="over"':""}>${fmtSpent(m)}</span>${t.estimate?" / ":""}</span>`};
-const timerBtn=t=>{const on=!!t.timerAt;return `<button type="button" class="tplay${on?" on":""}${on&&isOver(t)?" over":""}" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer: ${esc(t.title)}" title="${on?"Stop":"Start"} timer">${on?`<span class="tclock" data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:""}${tico(on?"stop":"play")}</button>`};
+const timerBtn=t=>{const on=!!t.timerAt;return `<button type="button" class="tplay${on?" on":""}${on&&isOver(t)?" over":""}${on&&justStarted.id===t.id&&Date.now()-justStarted.at<400?" grow":""}" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer: ${esc(t.title)}" title="${on?"Stop":"Start"} timer">${on?`<span class="tclock" data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:""}${tico(on?"stop":"play")}</button>`};
 function saveTimer(t,p){Object.assign(t,p);db.collection("tasks").doc(t.id).update(p).catch(()=>{$("tnote").textContent="Timer wasn't saved. Try again."})}
-function startTimer(id){if(!db)return;for(const x of tasks)if(x.timerAt&&x.id!==id)saveTimer(x,stopPatch(x));const t=tasks.find(x=>x.id===id);if(!t||t.timerAt)return;
+let justStarted={id:"",at:0};
+function startTimer(id){justStarted={id,at:Date.now()};if(!db)return;for(const x of tasks)if(x.timerAt&&x.id!==id)saveTimer(x,stopPatch(x));const t=tasks.find(x=>x.id===id);if(!t||t.timerAt)return;
   saveTimer(t,{timerAt:new Date().toISOString(),...(st(t)==="todo"?{status:"progress",done:false}:{})});renderTasks();renderProjects();renderTimer()}
 function stopTimer(id){const t=tasks.find(x=>x.id===id);if(!t||!t.timerAt||!db)return;saveTimer(t,stopPatch(t));renderTasks();renderProjects();renderTimer()}
 // После стопа плашка остаётся с последней задачей и кнопкой Play (id хранится локально).
