@@ -776,6 +776,15 @@ details.daysec>summary{display:flex}
 details.daysec>summary .dlab{min-width:0}
 details.daysec>summary .dsum{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{color:var(--bad)}
+/* затреканное время остаётся плашкой в строке и после стопа */
+.task.tracked .tplay{display:flex}
+.task.tracked .thead .right{display:none}
+.task.tracked .thead{padding-right:120px}
+.task .tplay.idle{padding:0 7px;gap:7px}
+.task .tplay.idle .tclock{display:inline-block;color:var(--muted);font-weight:400}
+.task .tplay.idle .tclock .tce{color:var(--faint);opacity:1}
+.task .tplay.idle.over .tclock>span:first-child{color:var(--bad)}
+@media (hover:none){.task.tracked.timable .tplay,.task.tracked.timable:hover .tplay{display:flex}}
 /* запуск таймера: кнопка Play разворачивается в плашку, стоп остаётся на месте Play; активная строка подсвечена */
 .task.running,.task.running:hover,.task.running.open{background:color-mix(in srgb,var(--tm) 9%,transparent)}
 .task .tplay.on{padding:0 7px;gap:7px}
@@ -1070,7 +1079,7 @@ function logSession(t){if(!t||!t.timerAt||!db)return;const a=Date.parse(t.timerA
 const isOver=t=>!!t.estimate&&spentMin(t)>t.estimate;
 const clockHtml=t=>{const m=spentMin(t);return `<span>${clockF(m)}</span>${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}`};
 const spentHtml=t=>{const m=spentMin(t);if(!m)return "";const over=t.estimate&&m>t.estimate;return `<span class="spent" title="Tracked ${fmtSpent(m)}${t.estimate?" of "+fmtSpent(t.estimate)+" estimate":""}"><span${over?' class="over"':""}>${fmtSpent(m)}</span>${t.estimate?" / ":""}</span>`};
-const timerBtn=t=>{const on=!!t.timerAt;return `<button type="button" class="tplay${on?" on":""}${on&&isOver(t)?" over":""}${on&&justStarted.id===t.id&&Date.now()-justStarted.at<400?" grow":""}" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer: ${esc(t.title)}" title="${on?"Stop":"Start"} timer">${on?`<span class="tclock" data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:""}${tico(on?"stop":"play")}</button>`};
+const timerBtn=t=>{const on=!!t.timerAt,idle=!on&&spentMin(t)>0;return `<button type="button" class="tplay${on?" on":""}${idle?" idle":""}${(on||idle)&&isOver(t)?" over":""}${on&&justStarted.id===t.id&&Date.now()-justStarted.at<400?" grow":""}" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer: ${esc(t.title)}" title="${on?"Stop":"Start"} timer">${on?`<span class="tclock" data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:idle?`<span class="tclock"><span>${fmtSpent(spentMin(t))}</span>${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}</span>`:""}${tico(on?"stop":"play")}</button>`};
 function saveTimer(t,p){Object.assign(t,p);db.collection("tasks").doc(t.id).update(p).catch(()=>{$("tnote").textContent="Timer wasn't saved. Try again."})}
 let justStarted={id:"",at:0};
 function startTimer(id){justStarted={id,at:Date.now()};if(!db)return;for(const x of tasks)if(x.timerAt&&x.id!==id){logSession(x);saveTimer(x,stopPatch(x))}const t=tasks.find(x=>x.id===id);if(!t||t.timerAt)return;
@@ -1091,7 +1100,7 @@ function taskRow(t,mode){const inP=mode==="proj",inB=mode==="board";
   const isOpen=openTasks.has(t.id);
   const subs=t.subtasks||[],nDone=subs.filter(x=>x.done).length;
   const links=[...(t.links||[]),...(t.url&&!(t.links||[]).some(l=>l.url===t.url)?[{label:"Source",url:t.url}]:[])];
-  return `<li class="task ${t.timerAt?"running":""} ${closed?"":"timable"} ${t.unread?"unread":""} ${closed?"done":""} ${s==="progress"?"prog":""} ${s==="canceled"?"canceled":""} ${isOpen?"open":""}" data-id="${esc(t.id)}">
+  return `<li class="task ${t.timerAt?"running":""} ${closed?"":"timable"} ${!closed&&!t.timerAt&&(t.tracked||0)>0?"tracked":""} ${t.unread?"unread":""} ${closed?"done":""} ${s==="progress"?"prog":""} ${s==="canceled"?"canceled":""} ${isOpen?"open":""}" data-id="${esc(t.id)}">
     ${closed?"":`<button class="grip" type="button" aria-label="Drag: ${esc(t.title)}" title="Drag"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="6" r="1"/><circle cx="6" cy="6" r="1"/><circle cx="2" cy="10" r="1"/><circle cx="6" cy="10" r="1"/></g></svg></button>`}
     <input type="checkbox" data-id="${esc(t.id)}" aria-label="Done: ${esc(t.title)}" ${!closed&&subs.length&&(nDone||s==="progress")?`class="sp" style="--p:${(nDone/subs.length*100).toFixed(1)}%"`:""} ${s==="done"?"checked":""} ${db?"":"disabled"}>
     <button class="thead" type="button" data-id="${esc(t.id)}" aria-expanded="${isOpen}">
