@@ -809,6 +809,13 @@ details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{
   .top .tpill .tpn{flex:1}
 }
 #open details.sec[data-k="inbox"] .tframe{box-shadow:none;outline:1px dashed var(--line2);outline-offset:-1px}
+/* iPad и другие планшеты без мыши: сайдбар всегда виден, скрыть его нельзя (иначе навигация пропадает) */
+@media (hover:none) and (min-width:721px){
+  body:has(.shell.shidden){padding-left:calc(var(--sidew) + 32px)}
+  .shell.shidden .side{display:flex}
+  .shell .sidebtn,.shell.shidden .sidebtn{display:none}
+  .sidex{visibility:hidden}
+}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -1105,8 +1112,11 @@ function renderTimer(){const runs=tasks.filter(x=>x.timerAt).sort((a,b)=>a.timer
   const idle=runs.length?null:tasks.find(x=>x.id===last&&isOpenSt(x));
   for(const el of document.querySelectorAll(".tpills")){const top=el.dataset.mode==="top";
     el.innerHTML=runs.length?(top?pillHtml(runs[0],runs.length-1):runs.map(t=>pillHtml(t,0)).join("")):idle?pillHtml(idle,0):""}}
-setInterval(()=>{for(const t of tasks){if(!t.timerAt)continue;const h=clockHtml(t),ov=isOver(t);for(const el of document.querySelectorAll(`.tplay.on[data-timer="${CSS.escape(t.id)}"],.tpill[data-tid="${CSS.escape(t.id)}"]`))el.classList.toggle("over",ov);for(const el of document.querySelectorAll(`[data-clock="${CSS.escape(t.id)}"]`))el.innerHTML=h}},1000);
-document.addEventListener("click",e=>{const b=e.target.closest("[data-timer]");if(b){e.stopPropagation();const t=tasks.find(x=>x.id===b.dataset.timer);if(t)t.timerAt?stopTimer(t.id):startTimer(t.id);return}
+setInterval(()=>{for(const t of tasks){if(!t.timerAt)continue;const h=clockHtml(t),ov=isOver(t);for(const el of document.querySelectorAll(`.tplay.on[data-timer="${CSS.escape(t.id)}"],.tpill[data-tid="${CSS.escape(t.id)}"]`))el.classList.toggle("over",ov);for(const el of document.querySelectorAll(`[data-clock="${CSS.escape(t.id)}"]`))if(el.innerHTML!==h)el.innerHTML=h}},1000);
+// Тап по кнопке таймера на iPad: часы внутри кнопки перерисовываются каждую секунду, и click иногда уходит на строку задачи.
+// Запоминаем, на какой кнопке таймера начался тап, и засчитываем click по ней.
+let tDown=null;document.addEventListener("pointerdown",e=>{const b=e.target.closest("[data-timer]");tDown=b?{id:b.dataset.timer,x:e.clientX,y:e.clientY,at:Date.now()}:null},true);
+document.addEventListener("click",e=>{let b=e.target.closest("[data-timer]");if(!b&&tDown&&Date.now()-tDown.at<1500&&Math.hypot(e.clientX-tDown.x,e.clientY-tDown.y)<12)b={dataset:{timer:tDown.id}};tDown=null;if(b){e.stopPropagation();const t=tasks.find(x=>x.id===b.dataset.timer);if(t)t.timerAt?stopTimer(t.id):startTimer(t.id);return}
   const g=e.target.closest(".tpill [data-goto]");if(g){const id=g.dataset.goto;go("tasks");if(!openTasks.has(id)){openTasks.add(id);renderTasks()}setTimeout(()=>{const li=[...document.querySelectorAll(`li[data-id="${CSS.escape(id)}"]`)].find(x=>x.offsetParent);li?.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})},80)}},true);
 function taskRow(t,mode){const inP=mode==="proj",inB=mode==="board";
   const s=st(t),closed=!isOpenSt(t);
