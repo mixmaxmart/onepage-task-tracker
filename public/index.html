@@ -604,6 +604,92 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
 .pdesc{margin:0;max-width:680px;font-size:15px;line-height:1.5;color:var(--fg);white-space:pre-line}
 .mcard .mprog{background:color-mix(in srgb,var(--call) 14%,transparent)}
 @media (max-width:520px){.mcard .mdur.mel{display:inline}}
+/* ---------- Calendar и Board (30 Nov) ---------- */
+.shell.wide>.wrap{max-width:1040px}
+.bhide{display:none!important}
+.vhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vsw{display:flex;gap:2px;padding:2px;border-radius:10px;background:var(--raised)}
+.vbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;color:var(--muted);cursor:pointer;font-size:13px}
+.vbtn:hover{color:var(--fg)}
+.vbtn[aria-pressed="true"]{background:var(--pill);color:var(--fg)}
+.vbtn:focus-visible,.cbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.calnav{display:flex;align-items:center;gap:2px}
+.calnav .cm{font-size:15px;font-weight:600;margin-right:8px;font-variant-numeric:tabular-nums}
+.cbtn{all:unset;box-sizing:border-box;display:grid;place-items:center;height:30px;min-width:30px;padding:0 8px;border-radius:8px;color:var(--muted);cursor:pointer;font-size:13px}
+.cbtn:hover{background:var(--hover);color:var(--fg)}
+#calToday{padding:0 10px}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cwd{background:var(--bg);padding:6px 8px;font-size:12px;color:var(--faint)}
+.cday{background:var(--bg);min-width:0;min-height:108px;padding:4px 4px 6px;display:flex;flex-direction:column;gap:2px;cursor:pointer;outline-offset:-2px}
+.cday:hover{background:var(--hover)}
+.cday.out{background:var(--raised)}
+.cday.out .cnum{color:var(--faint)}
+.cday.sel{box-shadow:inset 0 0 0 1.5px var(--muted)}
+.cday.drop{background:color-mix(in srgb,var(--accent) 16%,var(--bg))}
+.cday:focus-visible{outline:2px solid var(--accent)}
+.cnum{flex:none;display:grid;place-items:center;width:24px;height:24px;margin:0 0 1px 1px;border-radius:50%;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cday.today .cnum{background:var(--accent);color:#fff;font-weight:600}
+.citems{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ci{display:flex;align-items:center;gap:5px;min-width:0;padding:1px 5px;border-radius:5px;font-size:12px;line-height:17px;white-space:nowrap;color:var(--fg)}
+.ci>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ci.call{background:color-mix(in srgb,var(--call) 14%,transparent)}
+.ci.call i{flex:none;font-style:normal;color:var(--call);font-variant-numeric:tabular-nums}
+.ci.call.past{opacity:.55}
+.ci.ct:hover{background:var(--pill)}
+.ci.ct .cc{flex:none;width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:1.4px solid var(--faint)}
+.ci.ct.prog .cc{border-color:var(--act);background:conic-gradient(var(--act) 0 50%,transparent 0)}
+.ci.ct.done{color:var(--faint)}
+.ci.ct.done>span{text-decoration:line-through}
+.ci.ct.done .cc{border-color:var(--faint);background:var(--faint)}
+.ci.ct.late{color:var(--bad)}.ci.ct.late .cc{border-color:var(--bad)}
+.ci.dragging{opacity:.35}
+.cmore{padding:0 5px;font-size:12px;color:var(--faint)}
+.cdots{display:none}
+.calday{margin-top:22px}
+.cdh{margin:0 0 2px;font-size:14px;font-weight:400;color:var(--muted)}
+.cdh .cdc{color:var(--muted)}
+.calday .tframe{margin-top:10px}
+.calday .tframe .tlist{margin-top:0}
+.calday li.task.dragging{opacity:.35}
+.dghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;max-width:260px;padding:6px 10px;border-radius:8px;background:var(--raised);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
+body.dnd,body.dnd *{cursor:grabbing!important}
+@media (max-width:520px){
+  .cwd{padding:6px 0;text-align:center}
+  .cday{min-height:54px;padding:4px 0 6px;align-items:center;gap:3px}
+  .cnum{margin:0;width:28px;height:28px;font-size:14px}
+  .cday.sel{box-shadow:none}
+  .cday.sel:not(.today) .cnum{background:var(--pill);color:var(--fg);font-weight:600}
+  .citems{display:none}
+  .cdots{display:flex;gap:3px;height:5px}
+  .cdots i{width:5px;height:5px;border-radius:50%;background:var(--muted)}
+  .cdots i.c{background:var(--call)}.cdots i.l{background:var(--bad)}.cdots i.d{background:var(--faint);opacity:.6}
+  .vbtn span{display:none}.vbtn{padding:0 8px}
+  .calnav{width:100%}.calnav .cm{font-size:15px;margin-right:auto}
+}
+/* Board */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.bcol{min-width:0;padding:6px;border-radius:12px;background:var(--raised);transition:box-shadow .12s}
+.bcol.drop{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.bcol>header{display:flex;align-items:center;gap:8px;padding:6px 8px 10px;font-size:14px;color:var(--muted)}
+.bcol>header b{font-weight:600;color:var(--fg)}
+.bcol .bn{color:var(--faint);font-size:13px}
+.bcol .besum{margin-left:auto;color:var(--faint);font-size:12px}
+.bcards{gap:6px}
+.bcards>li.task{margin:0;display:block;padding:2px 4px 2px 34px;border-radius:10px;background:var(--bg);box-shadow:0 0 0 1px var(--line);touch-action:manipulation}
+.bcards>li.task>input[type=checkbox]{position:absolute;left:10px;top:12px;margin:0}
+.bcards>li.task .thead{display:block;width:100%;padding:8px 4px 8px 0;min-height:0}
+.bcards>li.task .right{display:none}
+.bcards .bmeta{display:inline-block;width:100%;margin-top:3px;font-size:12px;font-weight:400;color:var(--muted)}
+.bcards .tdetail{padding:0 6px 8px 0}
+.bcards>li.task.dragging{opacity:.35}
+.bcards>li.task .thead{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bcards .ph{list-style:none;display:none;padding:10px 8px 12px;text-align:center;font-size:13px;color:var(--faint)}
+.bcards .ph:only-child{display:block}
+@media (max-width:640px){
+  .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}
+  .board::-webkit-scrollbar{display:none}
+  .bcol{flex:0 0 84%;scroll-snap-align:center}
+}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -611,7 +697,7 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
 <div class="shell" id="shell">
 <nav class="side" id="side" aria-label="Sections">
   <div class="sidetop"><button type="button" class="sidex" id="sideClose" aria-label="Hide sidebar" title="Hide sidebar"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path opacity="0.4" d="M14.2501 2H3.75012C2.23134 2 1.00012 3.23122 1.00012 4.75V13.25C1.00012 14.7688 2.23134 16 3.75012 16H14.2501C15.7689 16 17.0001 14.7688 17.0001 13.25V4.75C17.0001 3.23122 15.7689 2 14.2501 2Z" fill="currentColor" data-color="color-2"></path> <path d="M7.25012 4.5H4.25012C3.83591 4.5 3.50012 4.83579 3.50012 5.25V12.75C3.50012 13.1642 3.83591 13.5 4.25012 13.5H7.25012C7.66434 13.5 8.00012 13.1642 8.00012 12.75V5.25C8.00012 4.83579 7.66434 4.5 7.25012 4.5Z" fill="currentColor"></path></svg></button></div>
-  <ul class="snav" id="snav"><li><button type="button" class="sitem" data-tab="digest"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4 2.75C4 2.33579 4.33579 2 4.75 2H16.25C16.6642 2 17 2.33579 17 2.75V13.75C17 14.9922 15.9922 16 14.75 16H3.25C2.00779 16 1 14.9922 1 13.75V6C1 5.58579 1.33579 5.25 1.75 5.25H2.49768L2.49768 13.8116C2.49768 14.2258 2.83347 14.5616 3.24768 14.5616C3.66189 14.5616 3.99768 14.2258 3.99768 13.8116C3.99768 10.1038 4 6.44527 4 2.75Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M7 5.75C7 5.33579 7.33579 5 7.75 5H13.25C13.6642 5 14 5.33579 14 5.75V9.25C14 9.66421 13.6642 10 13.25 10H7.75C7.33579 10 7 9.66421 7 9.25V5.75Z" fill="currentColor"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M7 12.25C7 11.8358 7.33579 11.5 7.75 11.5H13.25C13.6642 11.5 14 11.8358 14 12.25C14 12.6642 13.6642 13 13.25 13H7.75C7.33579 13 7 12.6642 7 12.25Z" fill="currentColor"></path></svg><span class="sl">Digest</span></button></li><li><button type="button" class="sitem" data-tab="tasks"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path opacity="0.4" d="M13.2501 2H4.75012C3.23134 2 2.00012 3.23122 2.00012 4.75V13.25C2.00012 14.7688 3.23134 16 4.75012 16H13.2501C14.7689 16 16.0001 14.7688 16.0001 13.25V4.75C16.0001 3.23122 14.7689 2 13.2501 2Z" fill="currentColor" data-color="color-2"></path> <path d="M13.1017 5.59177C12.8566 5.25977 12.3839 5.19038 12.0529 5.43698C10.3302 6.71728 8.8351 8.39793 7.5959 10.4433C7.1223 9.69873 6.6057 9.04725 6.0314 8.47055C5.7384 8.17755 5.2638 8.17611 4.9709 8.46811C4.6779 8.76061 4.676 9.23525 4.9689 9.52915C5.716 10.2791 6.3585 11.1873 6.9328 12.3045C7.0607 12.5535 7.31659 12.7108 7.59689 12.7118H7.59979C7.87809 12.7118 8.134 12.5575 8.2639 12.3104C9.5139 9.9295 11.0901 8.02226 12.9475 6.64096C13.2805 6.39386 13.3488 5.92377 13.1017 5.59177Z" fill="currentColor"></path></svg><span class="sl">Tasks</span><span class="sn" id="tn"></span></button></li><li><button type="button" class="sitem" data-tab="feed"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.5 3.75C11.5 2.78379 12.2838 2 13.25 2H15.25C16.2162 2 17 2.78379 17 3.75V5.75C17 6.71621 16.2162 7.5 15.25 7.5H13.25C12.2838 7.5 11.5 6.71621 11.5 5.75V3.75Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M1 8C1 7.03379 1.78379 6.25 2.75 6.25H4.75C5.71621 6.25 6.5 7.03379 6.5 8V10C6.5 10.9662 5.71621 11.75 4.75 11.75H2.75C1.78379 11.75 1 10.9662 1 10V8Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M11.5 12.25C11.5 11.2838 12.2838 10.5 13.25 10.5H15.25C16.2162 10.5 17 11.2838 17 12.25V14.25C17 15.2162 16.2162 16 15.25 16H13.25C12.2838 16 11.5 15.2162 11.5 14.25V12.25Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path d="M9 1C9.41421 1 9.75 1.33579 9.75 1.75V4H11.5V5.5H9.75V12.5H11.5V14H9.75V16.25C9.75 16.6642 9.41421 17 9 17C8.58579 17 8.25 16.6642 8.25 16.25V9.75H6.5V8.25H8.25V1.75C8.25 1.33579 8.58579 1 9 1Z" fill="currentColor"></path></svg><span class="sl">Feed</span></button></li><li><button type="button" class="sitem" data-tab="backlog"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M7.76863 1.12885C11.4751 0.354749 14.75 3.16999 14.75 6.74999C14.75 8.82737 13.6463 10.6414 12 11.6506V13L5.99996 13V11.6505C4.0676 10.4651 2.89153 8.17058 3.35019 5.66114L3.35049 5.65951C3.76531 3.41782 5.59416 1.58298 7.76863 1.12885Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path d="M12 13V14.25C12 15.7692 10.7692 17 9.25 17H8.75C7.23079 17 6 15.7692 6 14.25V13H12Z" fill="currentColor"></path></svg><span class="sl">Backlog</span></button></li></ul>
+  <ul class="snav" id="snav"><li><button type="button" class="sitem" data-tab="digest"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4 2.75C4 2.33579 4.33579 2 4.75 2H16.25C16.6642 2 17 2.33579 17 2.75V13.75C17 14.9922 15.9922 16 14.75 16H3.25C2.00779 16 1 14.9922 1 13.75V6C1 5.58579 1.33579 5.25 1.75 5.25H2.49768L2.49768 13.8116C2.49768 14.2258 2.83347 14.5616 3.24768 14.5616C3.66189 14.5616 3.99768 14.2258 3.99768 13.8116C3.99768 10.1038 4 6.44527 4 2.75Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M7 5.75C7 5.33579 7.33579 5 7.75 5H13.25C13.6642 5 14 5.33579 14 5.75V9.25C14 9.66421 13.6642 10 13.25 10H7.75C7.33579 10 7 9.66421 7 9.25V5.75Z" fill="currentColor"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M7 12.25C7 11.8358 7.33579 11.5 7.75 11.5H13.25C13.6642 11.5 14 11.8358 14 12.25C14 12.6642 13.6642 13 13.25 13H7.75C7.33579 13 7 12.6642 7 12.25Z" fill="currentColor"></path></svg><span class="sl">Digest</span></button></li><li><button type="button" class="sitem" data-tab="tasks"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path opacity="0.4" d="M13.2501 2H4.75012C3.23134 2 2.00012 3.23122 2.00012 4.75V13.25C2.00012 14.7688 3.23134 16 4.75012 16H13.2501C14.7689 16 16.0001 14.7688 16.0001 13.25V4.75C16.0001 3.23122 14.7689 2 13.2501 2Z" fill="currentColor" data-color="color-2"></path> <path d="M13.1017 5.59177C12.8566 5.25977 12.3839 5.19038 12.0529 5.43698C10.3302 6.71728 8.8351 8.39793 7.5959 10.4433C7.1223 9.69873 6.6057 9.04725 6.0314 8.47055C5.7384 8.17755 5.2638 8.17611 4.9709 8.46811C4.6779 8.76061 4.676 9.23525 4.9689 9.52915C5.716 10.2791 6.3585 11.1873 6.9328 12.3045C7.0607 12.5535 7.31659 12.7108 7.59689 12.7118H7.59979C7.87809 12.7118 8.134 12.5575 8.2639 12.3104C9.5139 9.9295 11.0901 8.02226 12.9475 6.64096C13.2805 6.39386 13.3488 5.92377 13.1017 5.59177Z" fill="currentColor"></path></svg><span class="sl">Tasks</span><span class="sn" id="tn"></span></button></li><li><button type="button" class="sitem" data-tab="calendar"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m1.5,5.5v8.25c0,1.5186,1.2307,2.75,2.75,2.75h9.5c1.5193,0,2.75-1.2314,2.75-2.75V5.5H1.5Z" fill="currentColor" fill-rule="evenodd" opacity="0.4" data-color="color-2"></path><path d="m6.5,1.25c0-.4142-.3358-.75-.75-.75s-.75.3358-.75.75v1.25h-.75c-1.5192,0-2.75,1.2308-2.75,2.75v1.25h15v-1.25c0-1.5192-1.2308-2.75-2.75-2.75h-.75v-1.25c0-.4142-.3358-.75-.75-.75s-.75.3358-.75.75v1.25h-5v-1.25Z" fill-rule="evenodd" fill="currentColor"></path><path d="m9,8.75c-.551,0-1,.449-1,1s.449,1,1,1,1-.449,1-1-.449-1-1-1Z" fill="currentColor"></path><path d="m12.5,10.75c.551,0,1-.449,1-1s-.449-1-1-1-1,.449-1,1,.449,1,1,1Z" fill="currentColor"></path><path d="m9,11.75c-.551,0-1,.449-1,1s.449,1,1,1,1-.449,1-1-.449-1-1-1Z" fill="currentColor"></path><path d="m5.5,11.75c-.551,0-1,.449-1,1s.449,1,1,1,1-.449,1-1-.449-1-1-1Z" fill="currentColor"></path><path d="m12.5,11.75c-.551,0-1,.449-1,1s.449,1,1,1,1-.449,1-1-.449-1-1-1Z" fill="currentColor"></path></svg><span class="sl">Calendar</span></button></li><li><button type="button" class="sitem" data-tab="feed"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.5 3.75C11.5 2.78379 12.2838 2 13.25 2H15.25C16.2162 2 17 2.78379 17 3.75V5.75C17 6.71621 16.2162 7.5 15.25 7.5H13.25C12.2838 7.5 11.5 6.71621 11.5 5.75V3.75Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M1 8C1 7.03379 1.78379 6.25 2.75 6.25H4.75C5.71621 6.25 6.5 7.03379 6.5 8V10C6.5 10.9662 5.71621 11.75 4.75 11.75H2.75C1.78379 11.75 1 10.9662 1 10V8Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M11.5 12.25C11.5 11.2838 12.2838 10.5 13.25 10.5H15.25C16.2162 10.5 17 11.2838 17 12.25V14.25C17 15.2162 16.2162 16 15.25 16H13.25C12.2838 16 11.5 15.2162 11.5 14.25V12.25Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path d="M9 1C9.41421 1 9.75 1.33579 9.75 1.75V4H11.5V5.5H9.75V12.5H11.5V14H9.75V16.25C9.75 16.6642 9.41421 17 9 17C8.58579 17 8.25 16.6642 8.25 16.25V9.75H6.5V8.25H8.25V1.75C8.25 1.33579 8.58579 1 9 1Z" fill="currentColor"></path></svg><span class="sl">Feed</span></button></li><li><button type="button" class="sitem" data-tab="backlog"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M7.76863 1.12885C11.4751 0.354749 14.75 3.16999 14.75 6.74999C14.75 8.82737 13.6463 10.6414 12 11.6506V13L5.99996 13V11.6505C4.0676 10.4651 2.89153 8.17058 3.35019 5.66114L3.35049 5.65951C3.76531 3.41782 5.59416 1.58298 7.76863 1.12885Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path d="M12 13V14.25C12 15.7692 10.7692 17 9.25 17H8.75C7.23079 17 6 15.7692 6 14.25V13H12Z" fill="currentColor"></path></svg><span class="sl">Backlog</span></button></li></ul>
   <div id="sideProj"></div>
   <p class="stamp sstamp" id="stamp">Loading…</p>
 </nav>
@@ -639,12 +725,13 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
   <section class="panel" id="project" role="tabpanel" hidden><div id="groups"></div></section>
 
   <section class="panel" id="tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
-    <header class="phead pagehead"><h1>Tasks</h1></header>
+    <header class="phead pagehead vhead"><h1>Tasks</h1><div class="vsw" role="group" aria-label="View"><button type="button" class="vbtn" data-view="list" title="List" aria-label="List"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path opacity="0.4" d="M15.75 10.5H8.75C8.336 10.5 8 10.836 8 11.25C8 11.664 8.336 12 8.75 12H15.75C16.164 12 16.5 11.664 16.5 11.25C16.5 10.836 16.164 10.5 15.75 10.5Z" fill="currentColor"></path><path opacity="0.4" d="M15.75 14H8.75C8.336 14 8 14.336 8 14.75C8 15.164 8.336 15.5 8.75 15.5H15.75C16.164 15.5 16.5 15.164 16.5 14.75C16.5 14.336 16.164 14 15.75 14Z" fill="currentColor"></path><path opacity="0.4" d="M15.75 3.5H8.75C8.336 3.5 8 3.836 8 4.25C8 4.664 8.336 5 8.75 5H15.75C16.164 5 16.5 4.664 16.5 4.25C16.5 3.836 16.164 3.5 15.75 3.5Z" fill="currentColor"></path><path opacity="0.4" d="M15.75 7H8.75C8.336 7 8 7.336 8 7.75C8 8.164 8.336 8.5 8.75 8.5H15.75C16.164 8.5 16.5 8.164 16.5 7.75C16.5 7.336 16.164 7 15.75 7Z" fill="currentColor"></path><path d="M3.75 6.5C4.9926 6.5 6 5.493 6 4.25C6 3.007 4.9926 2 3.75 2C2.5074 2 1.5 3.007 1.5 4.25C1.5 5.493 2.5074 6.5 3.75 6.5Z" fill="currentColor"></path><path d="M3.75 13.5C4.9926 13.5 6 12.493 6 11.25C6 10.007 4.9926 9 3.75 9C2.5074 9 1.5 10.007 1.5 11.25C1.5 12.493 2.5074 13.5 3.75 13.5Z" fill="currentColor"></path></svg><span>List</span></button><button type="button" class="vbtn" data-view="board" title="Board" aria-label="Board"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path opacity="0.4" d="M13.2501 2H4.75009C3.23131 2 2.00009 3.23122 2.00009 4.75V13.25C2.00009 14.7688 3.23131 16 4.75009 16H13.2501C14.7689 16 16.0001 14.7688 16.0001 13.25V4.75C16.0001 3.23122 14.7689 2 13.2501 2Z" fill="currentColor"></path><path d="M12.2501 5H10.5001C10.0859 5 9.75009 5.33579 9.75009 5.75V8.25C9.75009 8.66421 10.0859 9 10.5001 9H12.2501C12.6643 9 13.0001 8.66421 13.0001 8.25V5.75C13.0001 5.33579 12.6643 5 12.2501 5Z" fill="currentColor"></path><path d="M7.50009 5H5.75009C5.33588 5 5.00009 5.33579 5.00009 5.75V12.25C5.00009 12.6642 5.33588 13 5.75009 13H7.50009C7.91431 13 8.25009 12.6642 8.25009 12.25V5.75C8.25009 5.33579 7.91431 5 7.50009 5Z" fill="currentColor"></path></svg><span>Board</span></button></div></header>
     <form class="composer" id="addform">
       <input id="newtask" type="text" placeholder="Add a task…" aria-label="New task" autocomplete="off">
       <button class="send" type="submit" id="addbtn" disabled aria-label="Add"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 11.5V2.5M3 6.5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
     <div id="open"><p class="empty">Loading…</p></div>
+    <div class="board" id="board" hidden></div>
     <details class="sec" id="doneSec" hidden>
       <summary><span id="doneLabel"><b class="dl">Closed</b></span></summary>
       <ul class="rows secbody" id="doneList"></ul>
@@ -654,6 +741,13 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
       <ul class="rows secbody" id="archList"></ul>
     </details>
     <p class="note" id="tnote">Drag a task with the mouse, or press and hold on a phone. Right-click or a long press opens the status menu.</p>
+  </section>
+
+  <section class="panel" id="calendar" role="tabpanel" hidden>
+    <header class="phead pagehead vhead"><h1>Calendar</h1><div class="calnav"><span class="cm" id="calMonth"></span><button type="button" class="cbtn" id="calPrev" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 3 4.5 7l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="cbtn" id="calToday">Today</button><button type="button" class="cbtn" id="calNext" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5.5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></header>
+    <div class="cgrid" id="calGrid" role="grid" aria-label="Month"></div>
+    <div class="calday" id="calDay"></div>
+    <p class="note" id="cnote">Calls come from your calendar and Granola, tasks sit on their due date. To move a task, drag it onto another day, or on a phone press and hold it and choose Move to.</p>
   </section>
 
   <section class="panel" id="feed" role="tabpanel" aria-labelledby="tab-feed" hidden>
@@ -702,13 +796,13 @@ const inWeek=k=>!!k&&k>tomorrow&&k<=weekEnd;
 const fd=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("en-US",{day:"numeric",month:"short"})}catch{return d}};
 const chev=``;
 
-let curTab="digest";
+let curTab="digest";let taskView=UI.tview==="board"?"board":"list";
 const TITLES={digest:"Digest",tasks:"Tasks",feed:"Feed",backlog:"Backlog"};
 function setTab(name){
-  if(!["tasks","feed","backlog"].includes(name)&&!String(name).startsWith("p/"))name="digest";
+  if(!["tasks","calendar","feed","backlog"].includes(name)&&!String(name).startsWith("p/"))name="digest";
   curTab=name;
   for(const b of document.querySelectorAll("#side .sitem"))b.dataset.tab===name?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");
-  $("digest").hidden=name!=="digest";$("tasks").hidden=name!=="tasks";$("feed").hidden=name!=="feed";$("backlog").hidden=name!=="backlog";$("project").hidden=!name.startsWith("p/");
+  $("digest").hidden=name!=="digest";$("tasks").hidden=name!=="tasks";$("feed").hidden=name!=="feed";$("calendar").hidden=name!=="calendar";$("shell").classList.toggle("wide",name==="calendar"||(name==="tasks"&&taskView==="board"));$("backlog").hidden=name!=="backlog";$("project").hidden=!name.startsWith("p/");
   $("ptitle").textContent="";
   if(name.startsWith("p/"))renderProjects();
 }
@@ -854,7 +948,7 @@ const TYPES=[["call","Calls"],["review","Review"],["design","Design"],["research
 function typedRows(ts,mi){const hasM=mi&&mi.n>0;if(!hasM&&!ts.some(t=>t.type))return ts.map(taskRow).join("");
   const known=TYPES.map(x=>x[0]),groups=[...TYPES,["","Other"]].map(([k,l])=>[k,l,ts.filter(t=>k?t.type===k:!known.includes(t.type))]).filter(g=>g[2].length||(hasM&&g[0]==="call"));
   return groups.map(([k,l,g])=>{const wm=hasM&&k==="call";const m=g.filter(isOpenSt).reduce((n,t)=>n+(t.estimate||0),0)+(wm?mi.m:0),n=g.length+(wm?mi.n:0);return `<li class="tsub" data-type="${k}">${l} · ${n}${m?` · ~${fmtEst(m)}`:""}</li>`+(wm?`<li class="mli">${mi.html}</li>`:"")+g.map(taskRow).join("")}).join("")}
-function taskRow(t,mode){const inP=mode==="proj";
+function taskRow(t,mode){const inP=mode==="proj",inB=mode==="board";
   const s=st(t),closed=!isOpenSt(t);
   const late=t.due&&!closed&&t.due<today;
   const isOpen=openTasks.has(t.id);
@@ -864,7 +958,7 @@ function taskRow(t,mode){const inP=mode==="proj";
     ${closed?"":`<button class="grip" type="button" aria-label="Drag: ${esc(t.title)}" title="Drag"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="6" r="1"/><circle cx="6" cy="6" r="1"/><circle cx="2" cy="10" r="1"/><circle cx="6" cy="10" r="1"/></g></svg></button>`}
     <input type="checkbox" data-id="${esc(t.id)}" aria-label="Done: ${esc(t.title)}" ${!closed&&subs.length&&(nDone||s==="progress")?`class="sp" style="--p:${(nDone/subs.length*100).toFixed(1)}%"`:""} ${s==="done"?"checked":""} ${db?"":"disabled"}>
     <button class="thead" type="button" data-id="${esc(t.id)}" aria-expanded="${isOpen}">
-      <span class="title">${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&closed?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (!closed&&t.estimate?`<span class="est">${fmtEst(t.estimate)}${r?" · ":""}</span>`:"")+r})()}</span>
+      <span class="title">${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inB?((t.project||t.due||(!closed&&t.estimate))?`<span class="bmeta">${[t.project?esc(t.project):"",t.due?`<span class="${late?"late":""}">${esc(fd(t.due))}</span>`:"",!closed&&t.estimate?fmtEst(t.estimate):""].filter(Boolean).join(" · ")}</span>`:""):inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&closed?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (!closed&&t.estimate?`<span class="est">${fmtEst(t.estimate)}${r?" · ":""}</span>`:"")+r})()}</span>
     </button>
     ${isOpen?`<div class="tdetail">
       ${subs.length?`<ul class="subs">${subs.map((x,j)=>`<li class="${x.done?"sdone":""}"><label><input type="checkbox" class="sub" data-tid="${esc(t.id)}" data-sub="${j}" ${x.done?"checked":""} ${db?"":"disabled"}><span>${esc(x.title)}</span></label></li>`).join("")}</ul>`:""}
@@ -998,8 +1092,106 @@ function renderTasks(){if(dragging){pendingRender=true;return}pendingRender=fals
    $("nowList").innerHTML=pick.map(taskRow).join("");$("nowSec").hidden=!pick.length;
    $("toTasks").textContent=open.filter(isOpenSt).length>pick.length?`All tasks · ${open.filter(isOpenSt).length}`:"All tasks";}
   $("doneSec").hidden=!done.length;
-  renderFeed();
+  renderFeed();renderCalendar();renderBoard();
 }
+// ---------- Calendar: сетка месяца. Задачи по сроку (закрытые без срока — по дню закрытия), созвоны из календаря (meta/meetings) и Granola (feed) ----------
+let calMonth=today.slice(0,7),calSel=today;
+const normTitle=x=>String(x||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+function calCalls(){
+  const out=meetings.map(m=>({title:m.title,start:m.start,end:m.end||m.start,url:m.url||"",g:"",rsvp:m.rsvp}));
+  for(const f of feed)for(const c of f.calls||[]){if(!c.start)continue;const a=+new Date(c.start),k=iso(new Date(c.start));
+    const hit=out.find(m=>iso(new Date(m.start))===k&&(Math.abs(+new Date(m.start)-a)<=20*60e3||normTitle(m.title)===normTitle(c.title)));
+    if(hit){if(!hit.g)hit.g=c.url||""}else out.push({title:c.title,start:c.start,end:c.end||c.start,url:"",g:c.url||""})}
+  return out.sort((a,b)=>new Date(a.start)-new Date(b.start));
+}
+const calTaskDay=t=>{const s=st(t);if(s==="removed"||s==="canceled")return "";return t.due||(s==="done"&&t.doneAt?iso(new Date(t.doneAt)):"")};
+const calTaskSort=(a,b)=>(isOpenSt(a)?0:1)-(isOpenSt(b)?0:1)||(a.order??500)-(b.order??500);
+const hm24=d=>d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+function renderCalendar(){const G=$("calGrid");if(!G)return;
+  const [y,mo]=calMonth.split("-").map(Number),first=new Date(y,mo-1,1,12),last=new Date(y,mo,0,12);
+  const start=addD(iso(first),-((first.getDay()+6)%7)),end=addD(iso(last),6-((last.getDay()+6)%7));
+  const cBy={},tBy={};for(const c of calCalls()){const k=iso(new Date(c.start));(cBy[k]||(cBy[k]=[])).push(c)}
+  for(const t of tasks){const k=calTaskDay(t);if(k)(tBy[k]||(tBy[k]=[])).push(t)}
+  for(const k in tBy)tBy[k].sort(calTaskSort);
+  $("calMonth").textContent=first.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+  const nowT=Date.now(),MAX=4;let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="cwd" role="columnheader">${d}</div>`).join("");
+  for(let k=start;k<=end;k=addD(k,1)){const cs=cBy[k]||[],ts=tBy[k]||[],d=new Date(k+"T12:00:00"),dw=(d.getDay()+6)%7;
+    const items=[...cs.map(c=>`<span class="ci call${+new Date(c.end)<=nowT?" past":""}"><i>${hm24(new Date(c.start))}</i><span>${esc(c.title)}</span></span>`),
+      ...ts.map(t=>{const s=st(t),late=isOpenSt(t)&&k<today;return `<span class="ci ct${s==="done"?" done":""}${s==="progress"?" prog":""}${late?" late":""}" data-id="${esc(t.id)}" title="${esc(t.title)}"><b class="cc"></b><span>${esc(t.title)}</span></span>`})];
+    const shown=items.length>MAX?items.slice(0,MAX-1):items;
+    const dots=[...cs.map(()=>"c"),...ts.map(t=>isOpenSt(t)?(k<today?"l":"t"):"d")].slice(0,4).map(c=>`<i class="${c}"></i>`).join("");
+    const lbl=d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})+(cs.length?`, ${cs.length} call${cs.length>1?"s":""}`:"")+(ts.length?`, ${ts.length} task${ts.length>1?"s":""}`:"");
+    h+=`<div class="cday${k.slice(0,7)!==calMonth?" out":""}${k===today?" today":""}${k===calSel?" sel":""}${dw>4?" wkend":""}${k<today?" pastd":""}" data-day="${k}" role="gridcell" tabindex="${k===calSel?0:-1}" aria-selected="${k===calSel}" aria-label="${esc(lbl)}"><span class="cnum">${d.getDate()}</span><div class="citems">${shown.join("")}${items.length>MAX?`<span class="cmore">+${items.length-MAX+1} more</span>`:""}</div><div class="cdots">${dots}</div></div>`}
+  G.innerHTML=h;
+  // список выбранного дня
+  const k=calSel,cs=cBy[k]||[],ts=tBy[k]||[],d=new Date(k+"T12:00:00");
+  const wd=d.toLocaleDateString("en-US",{weekday:"long"})+", "+d.toLocaleDateString("en-US",{month:"long",day:"numeric"});
+  const head=k===today?"Today, "+wd:k===tomorrow?"Tomorrow, "+wd:k===addD(today,-1)?"Yesterday, "+wd:wd;
+  const open=ts.filter(isOpenSt),mins=open.reduce((n,t)=>n+(t.estimate||0),0)+cs.reduce((n,c)=>n+Math.max(0,(new Date(c.end)-new Date(c.start))/60000),0);
+  const cnt=[cs.length?`${cs.length} call${cs.length>1?"s":""}`:"",open.length?`${open.length} open`:"",ts.length-open.length?`${ts.length-open.length} closed`:""].filter(Boolean).join(" · ");
+  const cards=cs.map(c=>{const a=new Date(c.start),b=new Date(c.end),live=a<=nowT&&b>nowT,past=b<=nowT,lnk=past&&c.g?c.g:(c.url||c.g),tag=lnk?"a":"div";
+    return `<${tag} class="mcard${live?" now":""}${past?" past":""}${past&&c.g?" notes":""}"${lnk?` href="${esc(lnk)}" target="_blank" rel="noopener"`:""}><span class="mt">${hm24(a)}–${hm24(b)}</span><span class="mn">${esc(c.title)}</span>${c.rsvp==="needsAction"&&!past?`<span class="mq">no reply</span>`:""}${live?`<span class="mlive">Now</span>`:""}${!past&&b>a?`<span class="mdur">${fmtEst(Math.round((b-a)/60000))}</span>`:""}${past&&c.g?`<span class="mg"><img src="/icons/granola.png" alt="">Granola</span>`:""}</${tag}>`}).join("");
+  $("calDay").innerHTML=`<h2 class="cdh">${hl(head)}${cnt?`<span class="cdc"> · ${cnt}</span>`:""}${mins?`<span class="esum"> · ~${fmtEst(mins)}</span>`:""}</h2>`+
+    (cs.length||ts.length?`<div class="tframe">${cards?`<div class="mcards">${cards}</div>`:""}${ts.length?`<ul class="rows tlist">${ts.map(t=>taskRow(t)).join("")}</ul>`:""}</div>`:`<p class="empty pempty">Nothing on this day.</p>`);
+}
+function calPick(k,focus){calSel=k;if(k.slice(0,7)!==calMonth)calMonth=k.slice(0,7);renderCalendar();if(focus)$("calGrid").querySelector(`.cday[data-day="${k}"]`)?.focus()}
+$("calPrev").addEventListener("click",()=>{const [y,m]=calMonth.split("-").map(Number),d=new Date(y,m-2,1,12);calMonth=iso(d).slice(0,7);renderCalendar()});
+$("calNext").addEventListener("click",()=>{const [y,m]=calMonth.split("-").map(Number),d=new Date(y,m,1,12);calMonth=iso(d).slice(0,7);renderCalendar()});
+$("calToday").addEventListener("click",()=>calPick(today));
+$("calGrid").addEventListener("click",e=>{if(Date.now()<suppressUntil)return;const c=e.target.closest(".cday");if(!c)return;
+  const ti=e.target.closest(".ci.ct");if(ti&&!openTasks.has(ti.dataset.id)){const t=tasks.find(x=>x.id===ti.dataset.id);if(t&&t.unread&&db){t.unread=false;db.collection("tasks").doc(t.id).update({unread:false}).catch(()=>{})}openTasks.add(ti.dataset.id)}
+  calPick(c.dataset.day);const D=$("calDay"),r=D.getBoundingClientRect();if(r.top>innerHeight-120)D.scrollIntoView({behavior:"smooth",block:"start"})});
+$("calGrid").addEventListener("keydown",e=>{const c=e.target.closest(".cday");if(!c)return;const k=c.dataset.day;
+  const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(mv){e.preventDefault();calPick(addD(k,mv),true);return}
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();calPick(k,true)}});
+$("calDay").addEventListener("click",e=>{if(Date.now()<suppressUntil)return;toggleTask(e)});$("calDay").addEventListener("change",onCheck);
+
+// Перетаскивание задачи мышью (а на канбане и пальцем: удержать ~0.4 с) на другой день / в другую колонку.
+function taskDnD(root,o){let s=null;
+  root.addEventListener("touchmove",e=>{if(s&&s.armed)e.preventDefault()},{passive:false});
+  root.addEventListener("pointerdown",e=>{if(!db||e.button!==0||s)return;const el=e.target.closest(o.item);if(!el||e.target.closest("input,a,.tdetail"))return;
+    const touch=e.pointerType!=="mouse";if(touch&&!o.touch)return;if(!touch)e.preventDefault();
+    s={el,id:el.dataset.id,pid:e.pointerId,x0:e.clientX,y0:e.clientY,touch,armed:false,moved:false,tgt:null};
+    if(touch)s.timer=setTimeout(()=>{if(s&&!s.armed){navigator.vibrate?.(10);arm()}},420)});
+  function arm(){s.armed=true;dragging=true;document.body.classList.add("dnd");s.el.classList.add("dragging");try{s.el.setPointerCapture(s.pid)}catch{}
+    s.gh=document.createElement("div");s.gh.className="dghost";s.gh.textContent=tasks.find(x=>x.id===s.id)?.title||"";document.body.appendChild(s.gh);move(s.x0,s.y0)}
+  function move(x,y){s.gh.style.transform=`translate(${Math.round(x+12)}px,${Math.round(y+10)}px)`;
+    const t=document.elementFromPoint(x,y)?.closest(o.target)||null,ok=t&&root.contains(t)?t:null;if(ok!==s.tgt){s.tgt?.classList.remove("drop");s.tgt=ok;ok?.classList.add("drop")}}
+  root.addEventListener("pointermove",e=>{if(!s||e.pointerId!==s.pid)return;const d=Math.hypot(e.clientX-s.x0,e.clientY-s.y0);
+    if(!s.armed){if(s.touch){if(d>8){clearTimeout(s.timer);s=null}return}if(d<5)return;arm()}
+    if(d>8)s.moved=true;e.preventDefault();move(e.clientX,e.clientY)});
+  const end=e=>{if(!s||e.pointerId!==s.pid)return;const x=s;s=null;clearTimeout(x.timer);if(!x.armed)return;
+    x.gh.remove();x.el.classList.remove("dragging");document.body.classList.remove("dnd");x.tgt?.classList.remove("drop");dragging=false;suppressUntil=Date.now()+200;
+    if(e.type==="pointerup"&&x.moved&&x.tgt)o.drop(x.id,x.tgt);else if(x.touch&&!x.moved&&e.type==="pointerup")openMenu(x.id,x.x0,x.y0);
+    if(pendingRender)renderTasks()};
+  root.addEventListener("pointerup",end);root.addEventListener("pointercancel",end);
+}
+taskDnD($("calendar"),{item:".ci.ct[data-id], #calDay li.task",target:".cday",drop:(id,cell)=>{const k=cell.dataset.day,t=tasks.find(x=>x.id===id);if(!t||t.due===k)return;
+  t.due=k;t.inbox=false;renderTasks();db.collection("tasks").doc(id).update({due:k,inbox:false}).catch(()=>{$("cnote").textContent="Date wasn't saved. Try again."})}});
+
+// ---------- Board: канбан задач по статусу ----------
+function setTaskView(v){taskView=v==="board"?"board":"list";UI.tview=taskView;saveUI();
+  for(const b of document.querySelectorAll(".vbtn"))b.setAttribute("aria-pressed",String(b.dataset.view===taskView));
+  const B=taskView==="board";$("board").hidden=!B;$("open").hidden=B;$("doneSec").classList.toggle("bhide",B);$("archSec").classList.toggle("bhide",B);
+  $("tnote").textContent=B?"Drag a card to another column to change its status. On a phone, press and hold a card first.":"Drag a task with the mouse, or press and hold on a phone. Right-click or a long press opens the status menu.";
+  $("shell").classList.toggle("wide",curTab==="calendar"||(curTab==="tasks"&&B));renderBoard()}
+document.querySelector(".vsw").addEventListener("click",e=>{const b=e.target.closest(".vbtn");if(b)setTaskView(b.dataset.view)});
+const BCOLS=[["todo","To do"],["progress","In progress"],["done","Done"]];
+function renderBoard(){const B=$("board");if(!B||B.hidden)return;
+  const vis=tasks.filter(t=>st(t)!=="removed"),wk=Date.now()-7*864e5;
+  const byDue=(a,b)=>(a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:(a.order??500)-(b.order??500);
+  const col={todo:vis.filter(t=>st(t)==="todo").sort(byDue),progress:vis.filter(t=>st(t)==="progress").sort(byDue),
+    done:vis.filter(t=>st(t)==="done"&&t.doneAt&&+new Date(t.doneAt)>=wk).sort((a,b)=>(b.doneAt||"").localeCompare(a.doneAt||""))};
+  B.innerHTML=BCOLS.map(([k,l])=>{const ts=col[k],m=k==="done"?0:ts.reduce((n,t)=>n+(t.estimate||0),0);
+    return `<section class="bcol" data-s="${k}" aria-label="${l}"><header><span class="si ${k}"></span><b>${l}</b><span class="bn">${ts.length||""}</span>${m?`<span class="besum">~${fmtEst(m)}</span>`:k==="done"?`<span class="besum">last 7 days</span>`:""}</header><ul class="rows bcards">${ts.map(t=>taskRow(t,"board")).join("")}<li class="ph">${k==="progress"?"Nothing in progress":k==="done"?"Nothing closed this week":"Nothing to do"}</li></ul></section>`}).join("");
+}
+$("board").addEventListener("click",e=>{if(Date.now()<suppressUntil)return;toggleTask(e)});$("board").addEventListener("change",onCheck);
+$("board").addEventListener("contextmenu",e=>{const li=e.target.closest("li.task");if(!li||e.target.closest("a"))return;e.preventDefault();openMenu(li.dataset.id,e.clientX,e.clientY)});
+taskDnD($("board"),{item:"li.task",target:".bcol",touch:true,drop:async(id,col)=>{const s=col.dataset.s,t=tasks.find(x=>x.id===id);if(!t||st(t)===s)return;
+  Object.assign(t,{status:s,done:s==="done",doneAt:s==="done"?new Date().toISOString():null});renderTasks();
+  try{await setStatus(id,s)}catch{$("tnote").textContent="Status wasn't saved. Try again."}}});
+setTaskView(taskView);
+
 // ---------- Backlog: идеи (backlog/<id>) ----------
 // {title, description, projectId, project, links[{label,url}], images[{path,w,h}|{url}], order, createdAt, archived}
 let ideas=[];const openIdeas=pSet("ideas");const signed=new Map();let signing=false;
@@ -1266,7 +1458,7 @@ addEventListener("scroll",e=>{if(!menuEl||menuEl.contains(e.target))return;
   if(e.target!==document&&e.target!==document.documentElement&&e.target!==document.body){closeMenu();return}
   if(menuAt&&Math.abs(scrollY-menuAt.y)<=8&&Math.abs(scrollX-menuAt.x)<=8)return;closeMenu()},true);
 addEventListener("resize",()=>{if(menuEl&&menuAt&&(innerWidth!==menuAt.w||innerHeight!==menuAt.h))closeMenu()});
-for(const L of [$("open"),$("doneList"),$("archList"),$("nowList"),$("groups"),$("feedDays")]){
+for(const L of [$("open"),$("doneList"),$("archList"),$("nowList"),$("groups"),$("feedDays"),$("calDay")]){
   L.addEventListener("contextmenu",e=>{const li=e.target.closest("li.task");if(!li||e.target.closest("a"))return;e.preventDefault();
     let x=e.clientX,y=e.clientY;if(!x&&!y){const r=li.getBoundingClientRect();x=r.left+40;y=r.bottom}openMenu(li.dataset.id,x,y)});
   let lp=null;
