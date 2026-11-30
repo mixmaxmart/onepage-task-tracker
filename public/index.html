@@ -605,8 +605,8 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
 .pdesc{margin:0;max-width:680px;font-size:15px;line-height:1.5;color:var(--fg);white-space:pre-line}
 .mcard .mprog{background:color-mix(in srgb,var(--call) 14%,transparent)}
 @media (max-width:520px){.mcard .mdur.mel{display:inline}}
-/* ---------- Calendar и Board (30 Nov) ---------- */
-.shell.wide>.wrap{max-width:1040px}
+/* ---------- Calendar (Notion-like) и Board (30 Nov) ---------- */
+.shell.wide>.wrap{max-width:1080px}
 .bhide{display:none!important}
 .vhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .vsw{display:flex;gap:2px;padding:2px;border-radius:10px;background:var(--raised)}
@@ -614,58 +614,104 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
 .vbtn:hover{color:var(--fg)}
 .vbtn[aria-pressed="true"]{background:var(--pill);color:var(--fg)}
 .vbtn:focus-visible,.cbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+:root{--today:#eb5757;--cline:rgba(0,0,0,.09);--cshade:rgba(0,0,0,.025);--card:#fff;--cardb:rgba(0,0,0,.1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--today:#eb5757;--cline:rgba(255,255,255,.08);--cshade:rgba(255,255,255,.025);--card:#252525;--cardb:rgba(255,255,255,.08)}}
+:root[data-theme="dark"]{--today:#eb5757;--cline:rgba(255,255,255,.08);--cshade:rgba(255,255,255,.025);--card:#252525;--cardb:rgba(255,255,255,.08)}
+.calbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 10px}
+.calbar .cm{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .calnav{display:flex;align-items:center;gap:2px}
-.calnav .cm{font-size:15px;font-weight:600;margin-right:8px;font-variant-numeric:tabular-nums}
-.cbtn{all:unset;box-sizing:border-box;display:grid;place-items:center;height:30px;min-width:30px;padding:0 8px;border-radius:8px;color:var(--muted);cursor:pointer;font-size:13px}
+.calnav .vsw{margin-right:8px}
+.cbtn{all:unset;box-sizing:border-box;display:grid;place-items:center;height:28px;min-width:28px;padding:0 6px;border-radius:6px;color:var(--muted);cursor:pointer;font-size:13px}
 .cbtn:hover{background:var(--hover);color:var(--fg)}
-#calToday{padding:0 10px}
-.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.cwd{background:var(--bg);padding:6px 8px;font-size:12px;color:var(--faint)}
-.cday{background:var(--bg);min-width:0;min-height:108px;padding:4px 4px 6px;display:flex;flex-direction:column;gap:2px;cursor:pointer;outline-offset:-2px}
-.cday:hover{background:var(--hover)}
-.cday.out{background:var(--raised)}
+#calToday{padding:0 10px;color:var(--fg)}
+.cgrid{border-top:1px solid var(--cline);border-left:1px solid var(--cline)}
+/* месяц */
+.cgrid.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cgrid.month{border-left:0}
+.cwd{padding:6px 8px;font-size:12px;color:var(--faint);text-align:center;border-bottom:1px solid var(--cline)}
+.cgrid.month .cday{min-width:0;min-height:122px;padding:4px 4px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer;border-right:1px solid var(--cline);border-bottom:1px solid var(--cline);outline-offset:-2px}
+.cgrid.month .cday:nth-child(7n+1){border-left:0}
+.cgrid.month .cday:nth-child(7n){border-right:0}
+.cgrid.month .cday.wkend,.cgrid.month .cday.out{background:var(--cshade)}
+.cgrid.month .cday.sel{background:var(--hover)}
+.cday.drop{background:color-mix(in srgb,var(--accent) 14%,var(--bg))!important}
+.cday:focus-visible,.wd:focus-visible{outline:2px solid var(--accent)}
+.cnum{align-self:flex-end;display:flex;align-items:center;gap:4px;height:24px;padding:0 4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cnum b{font-weight:400;display:grid;place-items:center;min-width:22px;height:22px;border-radius:11px}
 .cday.out .cnum{color:var(--faint)}
-.cday.sel{box-shadow:inset 0 0 0 1.5px var(--muted)}
-.cday.drop{background:color-mix(in srgb,var(--accent) 16%,var(--bg))}
-.cday:focus-visible{outline:2px solid var(--accent)}
-.cnum{flex:none;display:grid;place-items:center;width:24px;height:24px;margin:0 0 1px 1px;border-radius:50%;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.cday.today .cnum{background:var(--accent);color:#fff;font-weight:600}
-.citems{display:flex;flex-direction:column;gap:2px;min-width:0}
-.ci{display:flex;align-items:center;gap:5px;min-width:0;padding:1px 5px;border-radius:5px;font-size:12px;line-height:17px;white-space:nowrap;color:var(--fg)}
-.ci>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
-.ci.call{background:color-mix(in srgb,var(--call) 14%,transparent)}
-.ci.call i{flex:none;font-style:normal;color:var(--call);font-variant-numeric:tabular-nums}
+.cday.today .cnum b{background:var(--today);color:#fff;font-weight:600;padding:0 5px;box-sizing:border-box}
+.citems{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ci{display:flex;align-items:center;gap:6px;min-width:0;padding:4px 7px;border-radius:5px;font-size:12px;line-height:16px;white-space:nowrap;color:var(--fg);background:var(--card);box-shadow:0 0 0 1px var(--cardb),0 1px 2px rgba(0,0,0,.05)}
+.ci>span{overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:500}
+.ci.call{box-shadow:inset 3px 0 0 var(--call),0 0 0 1px var(--cardb),0 1px 2px rgba(0,0,0,.05);padding-left:9px}
+.ci.call i{flex:none;font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px}
 .ci.call.past{opacity:.55}
-.ci.ct:hover{background:var(--pill)}
-.ci.ct .cc{flex:none;width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:1.4px solid var(--faint)}
+.ci.ct{cursor:grab}
+.ci.ct:hover{background:var(--hover)}
+.ci.ct .cc{flex:none;width:11px;height:11px;box-sizing:border-box;border-radius:50%;border:1.4px solid var(--faint)}
 .ci.ct.prog .cc{border-color:var(--act);background:conic-gradient(var(--act) 0 50%,transparent 0)}
-.ci.ct.done{color:var(--faint)}
-.ci.ct.done>span{text-decoration:line-through}
+.ci.ct.done{color:var(--faint);box-shadow:none;background:none}
+.ci.ct.done>span{text-decoration:line-through;font-weight:400}
 .ci.ct.done .cc{border-color:var(--faint);background:var(--faint)}
-.ci.ct.late{color:var(--bad)}.ci.ct.late .cc{border-color:var(--bad)}
+.ci.ct.late>span{color:var(--bad)}.ci.ct.late .cc{border-color:var(--bad)}
 .ci.dragging{opacity:.35}
-.cmore{padding:0 5px;font-size:12px;color:var(--faint)}
+.cmore{padding:0 7px;font-size:12px;color:var(--muted)}
+.cmore:hover{color:var(--fg)}
 .cdots{display:none}
-.calday{margin-top:22px}
+/* неделя */
+.cgrid.week{border:0}
+.wk{display:flex;flex-direction:column}
+.wrow{display:grid;grid-template-columns:52px repeat(var(--n),minmax(0,1fr))}
+.wg{font-size:11px;color:var(--faint);text-align:right;padding:6px 8px 0 0}
+.whead{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--cline)}
+.wd{display:flex;align-items:center;justify-content:center;gap:6px;height:40px;font-size:13px;color:var(--muted);cursor:pointer;border-radius:6px}
+.wd b{font-weight:500;color:var(--fg);display:grid;place-items:center;min-width:24px;height:24px;border-radius:12px;font-variant-numeric:tabular-nums}
+.wd.today b{background:var(--today);color:#fff;padding:0 4px;box-sizing:border-box}
+.wd.today span{color:var(--today)}
+.wd:hover{background:var(--hover)}
+.wd.sel:not(.today) b{background:var(--pill)}
+.wall{border-bottom:1px solid var(--cline)}
+.wall .wg{padding-top:9px}
+.wa{min-width:0;padding:4px 3px;display:flex;flex-direction:column;gap:3px;border-left:1px solid var(--cline);cursor:pointer;min-height:30px}
+.wa.sel{background:var(--cshade)}
+.wbody{position:relative}
+.whours{position:relative}
+.whours span{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.wcol{position:relative;min-width:0;border-left:1px solid var(--cline);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hh) - 1px),var(--cline) calc(var(--hh) - 1px),var(--cline) var(--hh));cursor:pointer}
+.wcol.wkend{background-color:var(--cshade)}
+.wev{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;padding:3px 6px 3px 8px;border-radius:5px;overflow:hidden;font-size:12px;line-height:15px;text-decoration:none;color:var(--fg);background:color-mix(in srgb,var(--call) 16%,var(--bg));box-shadow:inset 3px 0 0 var(--call);z-index:1}
+.wev:hover{background:color-mix(in srgb,var(--call) 24%,var(--bg));z-index:2}
+.wev b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wev span{color:color-mix(in srgb,var(--call) 70%,var(--fg));font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wev.short{flex-direction:row;align-items:center;gap:6px;padding-top:0;padding-bottom:0}
+.wev.short b{flex:0 1 auto;min-width:24px}.wev.short span{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:clip}
+.wev.past{opacity:.55}
+.wnow{position:absolute;left:-1px;right:0;height:2px;background:var(--today);z-index:3;pointer-events:none}
+.wnow::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--today)}
+.wa .ci{padding:3px 6px}
+.calday{margin-top:24px}
 .cdh{margin:0 0 2px;font-size:14px;font-weight:400;color:var(--muted)}
-.cdh .cdc{color:var(--muted)}
 .calday .tframe{margin-top:10px}
 .calday .tframe .tlist{margin-top:0}
 .calday li.task.dragging{opacity:.35}
 .dghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;max-width:260px;padding:6px 10px;border-radius:8px;background:var(--raised);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
 body.dnd,body.dnd *{cursor:grabbing!important}
 @media (max-width:520px){
-  .cwd{padding:6px 0;text-align:center}
-  .cday{min-height:54px;padding:4px 0 6px;align-items:center;gap:3px}
-  .cnum{margin:0;width:28px;height:28px;font-size:14px}
-  .cday.sel{box-shadow:none}
-  .cday.sel:not(.today) .cnum{background:var(--pill);color:var(--fg);font-weight:600}
+  .calbar{flex-wrap:wrap}
+  .cwd{padding:6px 0}
+  .cgrid.month .cday{min-height:54px;padding:4px 0 6px;align-items:center;gap:3px}
+  .cnum{align-self:center;padding:0}
+  .cnum{font-size:0}.cnum b{font-size:14px;width:28px;height:28px;padding:0!important;border-radius:50%}
+  .cgrid.month .cday.sel{background:none}
+  .cgrid.month .cday.sel:not(.today) .cnum b{background:var(--pill);color:var(--fg);font-weight:600}
   .citems{display:none}
   .cdots{display:flex;gap:3px;height:5px}
   .cdots i{width:5px;height:5px;border-radius:50%;background:var(--muted)}
   .cdots i.c{background:var(--call)}.cdots i.l{background:var(--bad)}.cdots i.d{background:var(--faint);opacity:.6}
-  .vbtn span{display:none}.vbtn{padding:0 8px}
-  .calnav{width:100%}.calnav .cm{font-size:15px;margin-right:auto}
+  .vbtn span{display:none}.vhead .vbtn{padding:0 8px}
+  .wrow{grid-template-columns:40px repeat(var(--n),minmax(0,1fr))}
+  .wg{padding-right:4px}.whours span{right:4px}
+  .wall .wg{font-size:0}
 }
 /* Board */
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
@@ -789,7 +835,8 @@ body.dnd,body.dnd *{cursor:grabbing!important}
   </section>
 
   <section class="panel" id="calendar" role="tabpanel" hidden>
-    <header class="phead pagehead vhead"><h1>Calendar</h1><div class="calnav"><span class="cm" id="calMonth"></span><button type="button" class="cbtn" id="calPrev" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 3 4.5 7l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="cbtn" id="calToday">Today</button><button type="button" class="cbtn" id="calNext" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5.5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></header>
+    <header class="phead pagehead"><h1>Calendar</h1></header>
+    <div class="calbar"><span class="cm" id="calMonth"></span><div class="calnav"><div class="vsw cvsw" role="group" aria-label="Calendar view"><button type="button" class="vbtn cvbtn" data-cview="week">Week</button><button type="button" class="vbtn cvbtn" data-cview="month">Month</button></div><button type="button" class="cbtn" id="calPrev" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 3 4.5 7l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="cbtn" id="calToday">Today</button><button type="button" class="cbtn" id="calNext" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5.5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
     <div class="cgrid" id="calGrid" role="grid" aria-label="Month"></div>
     <div class="calday" id="calDay"></div>
     <p class="note" id="cnote">Calls come from your calendar and Granola, tasks sit on their due date. To move a task, drag it onto another day, or on a phone press and hold it and choose Move to.</p>
@@ -1165,7 +1212,7 @@ function renderTasks(){if(dragging){pendingRender=true;return}pendingRender=fals
   renderFeed();renderCalendar();renderBoard();
 }
 // ---------- Calendar: сетка месяца. Задачи по сроку (закрытые без срока — по дню закрытия), созвоны из календаря (meta/meetings) и Granola (feed) ----------
-let calMonth=today.slice(0,7),calSel=today;
+let calMonth=today.slice(0,7),calSel=today;let calView=UI.calv==="month"?"month":"week";
 const normTitle=x=>String(x||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
 function calCalls(){
   const out=meetings.map(m=>({title:m.title,start:m.start,end:m.end||m.start,url:m.url||"",g:"",rsvp:m.rsvp}));
@@ -1178,41 +1225,71 @@ const calTaskDay=t=>{const s=st(t);if(s==="removed"||s==="canceled")return "";re
 const calTaskSort=(a,b)=>(isOpenSt(a)?0:1)-(isOpenSt(b)?0:1)||(a.order??500)-(b.order??500);
 const hm24=d=>d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
 function renderCalendar(){const G=$("calGrid");if(!G)return;
-  const [y,mo]=calMonth.split("-").map(Number),first=new Date(y,mo-1,1,12),last=new Date(y,mo,0,12);
-  const start=addD(iso(first),-((first.getDay()+6)%7)),end=addD(iso(last),6-((last.getDay()+6)%7));
+  for(const b of document.querySelectorAll(".cvbtn"))b.setAttribute("aria-pressed",String(b.dataset.cview===calView));
   const cBy={},tBy={};for(const c of calCalls()){const k=iso(new Date(c.start));(cBy[k]||(cBy[k]=[])).push(c)}
   for(const t of tasks){const k=calTaskDay(t);if(k)(tBy[k]||(tBy[k]=[])).push(t)}
   for(const k in tBy)tBy[k].sort(calTaskSort);
-  $("calMonth").textContent=first.toLocaleDateString("en-US",{month:"long",year:"numeric"});
-  const nowT=Date.now(),MAX=4;let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="cwd" role="columnheader">${d}</div>`).join("");
-  for(let k=start;k<=end;k=addD(k,1)){const cs=cBy[k]||[],ts=tBy[k]||[],d=new Date(k+"T12:00:00"),dw=(d.getDay()+6)%7;
-    const items=[...cs.map(c=>`<span class="ci call${+new Date(c.end)<=nowT?" past":""}"><i>${hm24(new Date(c.start))}</i><span>${esc(c.title)}</span></span>`),
-      ...ts.map(t=>{const s=st(t),late=isOpenSt(t)&&k<today;return `<span class="ci ct${s==="done"?" done":""}${s==="progress"?" prog":""}${late?" late":""}" data-id="${esc(t.id)}" title="${esc(t.title)}"><b class="cc"></b><span>${esc(t.title)}</span></span>`})];
-    const shown=items.length>MAX?items.slice(0,MAX-1):items;
-    const dots=[...cs.map(()=>"c"),...ts.map(t=>isOpenSt(t)?(k<today?"l":"t"):"d")].slice(0,4).map(c=>`<i class="${c}"></i>`).join("");
-    const lbl=d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})+(cs.length?`, ${cs.length} call${cs.length>1?"s":""}`:"")+(ts.length?`, ${ts.length} task${ts.length>1?"s":""}`:"");
-    h+=`<div class="cday${k.slice(0,7)!==calMonth?" out":""}${k===today?" today":""}${k===calSel?" sel":""}${dw>4?" wkend":""}${k<today?" pastd":""}" data-day="${k}" role="gridcell" tabindex="${k===calSel?0:-1}" aria-selected="${k===calSel}" aria-label="${esc(lbl)}"><span class="cnum">${d.getDate()}</span><div class="citems">${shown.join("")}${items.length>MAX?`<span class="cmore">+${items.length-MAX+1} more</span>`:""}</div><div class="cdots">${dots}</div></div>`}
-  G.innerHTML=h;
+  const nowT=Date.now();
+  const callLink=c=>{const past=+new Date(c.end)<=nowT;return past&&c.g?c.g:(c.url||c.g)};
+  const taskChip=(t,k)=>{const s=st(t),late=isOpenSt(t)&&k<today;return `<span class="ci ct${s==="done"?" done":""}${s==="progress"?" prog":""}${late?" late":""}" data-id="${esc(t.id)}" title="${esc(t.title)}"><b class="cc"></b><span>${esc(t.title)}</span></span>`};
+  G.className="cgrid "+calView;
+  if(calView==="week"){
+    const n=narrow()?3:7,start=n===7?addD(calSel,-((new Date(calSel+"T12:00:00").getDay()+6)%7)):calStart(calSel),days=[...Array(n)].map((_,i)=>addD(start,i));
+    const a=new Date(days[0]+"T12:00:00"),z=new Date(days[n-1]+"T12:00:00");
+    $("calMonth").textContent=a.getMonth()===z.getMonth()?a.toLocaleDateString("en-US",{month:"long",year:"numeric"}):a.toLocaleDateString("en-US",{month:"short"})+" – "+z.toLocaleDateString("en-US",{month:"short",year:"numeric"});
+    const mins=d=>d.getHours()*60+d.getMinutes();let h0=8,h1=20;
+    for(const k of days)for(const c of cBy[k]||[]){const s=new Date(c.start),e=new Date(c.end);h0=Math.min(h0,Math.floor(mins(s)/60));h1=Math.max(h1,Math.min(24,Math.ceil((mins(e)||1440)/60)))}
+    const H=48,MAXA=3;
+    let h=`<div class="wk" style="--n:${n};--hh:${H}px">`;
+    h+=`<div class="wrow whead"><div class="wg"></div>${days.map(k=>{const d=new Date(k+"T12:00:00");return `<div class="wd${k===today?" today":""}${k===calSel?" sel":""}" data-day="${k}" role="button" tabindex="0"><span>${d.toLocaleDateString("en-US",{weekday:"short"})}</span><b>${d.getDate()}</b></div>`}).join("")}</div>`;
+    h+=`<div class="wrow wall"><div class="wg">Tasks</div>${days.map(k=>{const ts=tBy[k]||[],sh=ts.length>MAXA?ts.slice(0,MAXA-1):ts;return `<div class="wa cday${k===calSel?" sel":""}" data-day="${k}">${sh.map(t=>taskChip(t,k)).join("")}${ts.length>MAXA?`<span class="cmore">${ts.length-MAXA+1} more</span>`:""}</div>`}).join("")}</div>`;
+    h+=`<div class="wrow wbody" style="height:${(h1-h0)*H}px"><div class="wg whours">${[...Array(h1-h0)].map((_,i)=>i?`<span style="top:${i*H}px">${String(h0+i).padStart(2,"0")}:00</span>`:"").join("")}</div>`;
+    h+=days.map(k=>{const cs=(cBy[k]||[]).map(c=>({c,s:mins(new Date(c.start)),e:Math.max(mins(new Date(c.start))+15,mins(new Date(c.end))||1440)})).sort((x,y)=>x.s-y.s||y.e-x.e);
+      // раскладка пересекающихся созвонов по дорожкам
+      let cl=[],end=-1;const flush=()=>{const lanes=[];for(const x of cl){let i=lanes.findIndex(l=>l<=x.s);if(i<0){i=lanes.length;lanes.push(0)}lanes[i]=x.e;x.l=i}for(const x of cl)x.n=lanes.length;cl=[]};
+      for(const x of cs){if(x.s>=end)flush();cl.push(x);end=Math.max(end,x.e)}flush();
+      const ev=cs.map(({c,s,e,l,n})=>{const top=(s-h0*60)/60*H,ht=Math.max(18,(e-s)/60*H-2),a=new Date(c.start),b=new Date(c.end),past=+b<=nowT,live=+a<=nowT&&!past,lnk=callLink(c),tag=lnk?"a":"div";
+        return `<${tag} class="wev${past?" past":""}${live?" now":""}${ht<34?" short":""}" style="top:${top.toFixed(1)}px;height:${ht.toFixed(1)}px;left:calc(${(l/n*100).toFixed(3)}% + 2px);width:calc(${(100/n).toFixed(3)}% - 4px)"${lnk?` href="${esc(lnk)}" target="_blank" rel="noopener"`:""} title="${esc(c.title)}"><b>${esc(c.title)}</b><span>${hm24(a)}–${hm24(b)}</span></${tag}>`}).join("");
+      const nl=k===today?(()=>{const m=mins(new Date());return m>=h0*60&&m<=h1*60?`<i class="wnow" style="top:${((m-h0*60)/60*H).toFixed(1)}px"></i>`:""})():"";
+      return `<div class="wcol cday${k===today?" today":""}${(new Date(k+"T12:00:00").getDay()%6===0)?" wkend":""}" data-day="${k}">${ev}${nl}</div>`}).join("");
+    h+=`</div></div>`;G.innerHTML=h;
+  }else{
+    const [y,mo]=calMonth.split("-").map(Number),first=new Date(y,mo-1,1,12),last=new Date(y,mo,0,12);
+    const start=addD(iso(first),-((first.getDay()+6)%7)),end=addD(iso(last),6-((last.getDay()+6)%7));
+    $("calMonth").textContent=first.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+    const MAX=4;let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="cwd" role="columnheader">${d}</div>`).join("");
+    for(let k=start;k<=end;k=addD(k,1)){const cs=cBy[k]||[],ts=tBy[k]||[],d=new Date(k+"T12:00:00"),dw=(d.getDay()+6)%7;
+      const items=[...cs.map(c=>{const lnk=callLink(c);return `<span class="ci call${+new Date(c.end)<=nowT?" past":""}"><i>${hm24(new Date(c.start))}</i><span>${esc(c.title)}</span></span>`}),...ts.map(t=>taskChip(t,k))];
+      const shown=items.length>MAX?items.slice(0,MAX-1):items;
+      const dots=[...cs.map(()=>"c"),...ts.map(t=>isOpenSt(t)?(k<today?"l":"t"):"d")].slice(0,4).map(c=>`<i class="${c}"></i>`).join("");
+      const lbl=d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})+(cs.length?`, ${cs.length} call${cs.length>1?"s":""}`:"")+(ts.length?`, ${ts.length} task${ts.length>1?"s":""}`:"");
+      h+=`<div class="cday${k.slice(0,7)!==calMonth?" out":""}${k===today?" today":""}${k===calSel?" sel":""}${dw>4?" wkend":""}" data-day="${k}" role="gridcell" tabindex="${k===calSel?0:-1}" aria-selected="${k===calSel}" aria-label="${esc(lbl)}"><span class="cnum">${d.getDate()===1?d.toLocaleDateString("en-US",{month:"short"})+" ":""}<b>${d.getDate()}</b></span><div class="citems">${shown.join("")}${items.length>MAX?`<span class="cmore">${items.length-MAX+1} more</span>`:""}</div><div class="cdots">${dots}</div></div>`}
+    G.innerHTML=h;
+  }
   // список выбранного дня
   const k=calSel,cs=cBy[k]||[],ts=tBy[k]||[],d=new Date(k+"T12:00:00");
   const wd=d.toLocaleDateString("en-US",{weekday:"long"})+", "+d.toLocaleDateString("en-US",{month:"long",day:"numeric"});
   const head=k===today?"Today, "+wd:k===tomorrow?"Tomorrow, "+wd:k===addD(today,-1)?"Yesterday, "+wd:wd;
   const open=ts.filter(isOpenSt),mins=open.reduce((n,t)=>n+(t.estimate||0),0)+cs.reduce((n,c)=>n+Math.max(0,(new Date(c.end)-new Date(c.start))/60000),0);
   const cnt=[cs.length?`${cs.length} call${cs.length>1?"s":""}`:"",open.length?`${open.length} open`:"",ts.length-open.length?`${ts.length-open.length} closed`:""].filter(Boolean).join(" · ");
-  const cards=cs.map(c=>{const a=new Date(c.start),b=new Date(c.end),live=a<=nowT&&b>nowT,past=b<=nowT,lnk=past&&c.g?c.g:(c.url||c.g),tag=lnk?"a":"div";
+  const cards=cs.map(c=>{const a=new Date(c.start),b=new Date(c.end),live=a<=nowT&&b>nowT,past=b<=nowT,lnk=callLink(c),tag=lnk?"a":"div";
     return `<${tag} class="mcard${live?" now":""}${past?" past":""}${past&&c.g?" notes":""}"${lnk?` href="${esc(lnk)}" target="_blank" rel="noopener"`:""}><span class="mt">${hm24(a)}–${hm24(b)}</span><span class="mn">${esc(c.title)}</span>${c.rsvp==="needsAction"&&!past?`<span class="mq">no reply</span>`:""}${live?`<span class="mlive">Now</span>`:""}${!past&&b>a?`<span class="mdur">${fmtEst(Math.round((b-a)/60000))}</span>`:""}${past&&c.g?`<span class="mg"><img src="/icons/granola.png" alt="">Granola</span>`:""}</${tag}>`}).join("");
   $("calDay").innerHTML=`<h2 class="cdh">${hl(head)}${cnt?`<span class="cdc"> · ${cnt}</span>`:""}${mins?`<span class="esum"> · ~${fmtEst(mins)}</span>`:""}</h2>`+
     (cs.length||ts.length?`<div class="tframe">${cards?`<div class="mcards">${cards}</div>`:""}${ts.length?`<ul class="rows tlist">${ts.map(t=>taskRow(t)).join("")}</ul>`:""}</div>`:`<p class="empty pempty">Nothing on this day.</p>`);
 }
-function calPick(k,focus){calSel=k;if(k.slice(0,7)!==calMonth)calMonth=k.slice(0,7);renderCalendar();if(focus)$("calGrid").querySelector(`.cday[data-day="${k}"]`)?.focus()}
-$("calPrev").addEventListener("click",()=>{const [y,m]=calMonth.split("-").map(Number),d=new Date(y,m-2,1,12);calMonth=iso(d).slice(0,7);renderCalendar()});
-$("calNext").addEventListener("click",()=>{const [y,m]=calMonth.split("-").map(Number),d=new Date(y,m,1,12);calMonth=iso(d).slice(0,7);renderCalendar()});
+// на телефоне неделя = 3 дня; шаг 3 дня от сегодняшнего, чтобы выбранный день был внутри
+const calStart=k=>{const n=Math.round((new Date(k+"T12:00:00")-new Date(today+"T12:00:00"))/864e5);return addD(today,Math.floor(n/3)*3)};
+function calPick(k,focus){calSel=k;calMonth=k.slice(0,7);renderCalendar();if(focus)$("calGrid").querySelector(`[data-day="${k}"][tabindex]`)?.focus()}
+const calStep=dir=>{if(calView==="week"){calPick(addD(calSel,dir*(narrow()?3:7)));return}const [y,m]=calMonth.split("-").map(Number),d=new Date(y,m-1+dir,1,12);calMonth=iso(d).slice(0,7);renderCalendar()};
+$("calPrev").addEventListener("click",()=>calStep(-1));
+$("calNext").addEventListener("click",()=>calStep(1));
 $("calToday").addEventListener("click",()=>calPick(today));
-$("calGrid").addEventListener("click",e=>{if(Date.now()<suppressUntil)return;const c=e.target.closest(".cday");if(!c)return;
+document.querySelector(".cvsw").addEventListener("click",e=>{const b=e.target.closest(".cvbtn");if(!b)return;calView=b.dataset.cview;UI.calv=calView;saveUI();renderCalendar()});
+$("calGrid").addEventListener("click",e=>{if(Date.now()<suppressUntil||e.target.closest("a"))return;const c=e.target.closest("[data-day]");if(!c)return;
   const ti=e.target.closest(".ci.ct");if(ti&&!openTasks.has(ti.dataset.id)){const t=tasks.find(x=>x.id===ti.dataset.id);if(t&&t.unread&&db){t.unread=false;db.collection("tasks").doc(t.id).update({unread:false}).catch(()=>{})}openTasks.add(ti.dataset.id)}
-  calPick(c.dataset.day);const D=$("calDay"),r=D.getBoundingClientRect();if(r.top>innerHeight-120)D.scrollIntoView({behavior:"smooth",block:"start"})});
-$("calGrid").addEventListener("keydown",e=>{const c=e.target.closest(".cday");if(!c)return;const k=c.dataset.day;
-  const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(mv){e.preventDefault();calPick(addD(k,mv),true);return}
+  calPick(c.dataset.day);if(ti||e.target.closest(".cmore")||narrow()){const D=$("calDay"),r=D.getBoundingClientRect();if(r.top>innerHeight-120)D.scrollIntoView({behavior:"smooth",block:"start"})}});
+$("calGrid").addEventListener("keydown",e=>{const c=e.target.closest("[data-day][tabindex]");if(!c)return;const k=c.dataset.day;
+  const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:calView==="week"?0:-7,ArrowDown:calView==="week"?0:7}[e.key];if(mv){e.preventDefault();calPick(addD(k,mv),true);return}
   if(e.key==="Enter"||e.key===" "){e.preventDefault();calPick(k,true)}});
 $("calDay").addEventListener("click",e=>{if(Date.now()<suppressUntil)return;toggleTask(e)});$("calDay").addEventListener("change",onCheck);
 
@@ -1236,16 +1313,16 @@ function taskDnD(root,o){let s=null;
     if(pendingRender)renderTasks()};
   root.addEventListener("pointerup",end);root.addEventListener("pointercancel",end);
 }
-taskDnD($("calendar"),{item:".ci.ct[data-id], #calDay li.task",target:".cday",drop:(id,cell)=>{const k=cell.dataset.day,t=tasks.find(x=>x.id===id);if(!t||t.due===k)return;
+taskDnD($("calendar"),{item:".ci.ct[data-id], #calDay li.task",target:".cday,.wd",drop:(id,cell)=>{const k=cell.dataset.day,t=tasks.find(x=>x.id===id);if(!t||t.due===k)return;
   t.due=k;t.inbox=false;renderTasks();db.collection("tasks").doc(id).update({due:k,inbox:false}).catch(()=>{$("cnote").textContent="Date wasn't saved. Try again."})}});
 
 // ---------- Board: канбан задач по статусу ----------
 function setTaskView(v){taskView=v==="board"?"board":"list";UI.tview=taskView;saveUI();
-  for(const b of document.querySelectorAll(".vbtn"))b.setAttribute("aria-pressed",String(b.dataset.view===taskView));
+  for(const b of document.querySelectorAll(".vbtn[data-view]"))b.setAttribute("aria-pressed",String(b.dataset.view===taskView));
   const B=taskView==="board";$("board").hidden=!B;$("open").hidden=B;$("doneSec").classList.toggle("bhide",B);$("archSec").classList.toggle("bhide",B);
   $("tnote").textContent=B?"Drag a card to another column to change its status. On a phone, press and hold a card first.":"Drag a task with the mouse, or press and hold on a phone. Right-click or a long press opens the status menu.";
   $("shell").classList.toggle("wide",curTab==="calendar"||(curTab==="tasks"&&B));renderBoard()}
-document.querySelector(".vsw").addEventListener("click",e=>{const b=e.target.closest(".vbtn");if(b)setTaskView(b.dataset.view)});
+document.querySelector(".vsw:not(.cvsw)").addEventListener("click",e=>{const b=e.target.closest(".vbtn");if(b)setTaskView(b.dataset.view)});
 const BCOLS=[["todo","To do"],["progress","In progress"],["done","Done"]];
 function renderBoard(){const B=$("board");if(!B||B.hidden)return;
   const vis=tasks.filter(t=>st(t)!=="removed"),wk=Date.now()-7*864e5;
