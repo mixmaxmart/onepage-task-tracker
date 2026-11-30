@@ -690,6 +690,42 @@ body.dnd,body.dnd *{cursor:grabbing!important}
   .board::-webkit-scrollbar{display:none}
   .bcol{flex:0 0 84%;scroll-snap-align:center}
 }
+
+/* ---------- трекер времени ---------- */
+.menu .tico{color:var(--muted);justify-self:center}
+.task .tplay{all:unset;box-sizing:border-box;position:absolute;right:6px;top:5px;height:26px;min-width:26px;padding:0 5px;border-radius:7px;display:none;align-items:center;justify-content:center;gap:6px;color:var(--faint);cursor:pointer;font-size:13px;font-variant-numeric:tabular-nums}
+.task .tplay:hover{color:var(--fg);background:var(--pill)}
+.task .tplay:focus-visible{outline:2px solid var(--accent);display:flex}
+.task.timable:hover .tplay,.task.running .tplay{display:flex}
+.task.timable:hover .thead{padding-right:34px}
+.task.running .thead{padding-right:128px}
+.task.running .thead .right{display:none}
+.task .tplay.on{color:var(--accent)}
+.task .tplay.on:hover{background:var(--bubble)}
+.tclock{color:var(--accent);font-weight:500}.tclock .tce{color:var(--faint);font-weight:400}
+.tclock .over,.spent .over,.tpc .over{color:var(--bad)}
+.spent{color:var(--faint)}.spent>span:first-child{color:var(--muted)}.spent>span.over{color:var(--bad)}
+.task.dragging .tplay{display:none}
+.tpill{display:flex;align-items:center;gap:2px;padding:2px;border-radius:10px;background:var(--bubble)}
+.tpill[hidden]{display:none!important}
+.side .tpill{margin:-6px 0 0}
+.tpill .tpt{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:6px 8px 6px 10px;border-radius:8px;cursor:pointer}
+.tpill .tdot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none;animation:tpulse 1.6s ease-in-out infinite}
+.tpill .tpn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg);font-size:13px}
+.tpill .tpc{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:500;font-size:13px}
+.tpill .tce{color:var(--faint);font-weight:400}
+.tpill .tps{all:unset;flex:none;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--accent);cursor:pointer}
+.tpill .tps:hover{background:var(--pill)}
+.tpill button:focus-visible{outline:2px solid var(--accent)}
+@keyframes tpulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tpill .tdot{animation:none}}
+@media (hover:none){.task.timable:hover .tplay{display:none}.task.timable:hover .thead{padding-right:4px}.task.running .tplay{display:flex}.task.running .thead{padding-right:128px}}
+.top .tpill{display:none}
+@media (max-width:720px){
+  .top .tpill{display:flex;margin-left:auto;min-width:0;max-width:240px;flex:0 1 auto}
+  .top .tpill .tpt{flex-direction:row;align-items:center;gap:8px;padding:4px 6px 4px 10px}
+  .top .tpill .tpn{flex:1}
+}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -698,6 +734,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 <nav class="side" id="side" aria-label="Sections">
   <div class="sidetop"><button type="button" class="sidex" id="sideClose" aria-label="Hide sidebar" title="Hide sidebar"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path opacity="0.4" d="M14.2501 2H3.75012C2.23134 2 1.00012 3.23122 1.00012 4.75V13.25C1.00012 14.7688 2.23134 16 3.75012 16H14.2501C15.7689 16 17.0001 14.7688 17.0001 13.25V4.75C17.0001 3.23122 15.7689 2 14.2501 2Z" fill="currentColor" data-color="color-2"></path> <path d="M7.25012 4.5H4.25012C3.83591 4.5 3.50012 4.83579 3.50012 5.25V12.75C3.50012 13.1642 3.83591 13.5 4.25012 13.5H7.25012C7.66434 13.5 8.00012 13.1642 8.00012 12.75V5.25C8.00012 4.83579 7.66434 4.5 7.25012 4.5Z" fill="currentColor"></path></svg></button></div>
   <ul class="snav" id="snav"><li><button type="button" class="sitem" data-tab="digest"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4 2.75C4 2.33579 4.33579 2 4.75 2H16.25C16.6642 2 17 2.33579 17 2.75V13.75C17 14.9922 15.9922 16 14.75 16H3.25C2.00779 16 1 14.9922 1 13.75V6C1 5.58579 1.33579 5.25 1.75 5.25H2.49768L2.49768 13.8116C2.49768 14.2258 2.83347 14.5616 3.24768 14.5616C3.66189 14.5616 3.99768 14.2258 3.99768 13.8116C3.99768 10.1038 4 6.44527 4 2.75Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M7 5.75C7 5.33579 7.33579 5 7.75 5H13.25C13.6642 5 14 5.33579 14 5.75V9.25C14 9.66421 13.6642 10 13.25 10H7.75C7.33579 10 7 9.66421 7 9.25V5.75Z" fill="currentColor"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M7 12.25C7 11.8358 7.33579 11.5 7.75 11.5H13.25C13.6642 11.5 14 11.8358 14 12.25C14 12.6642 13.6642 13 13.25 13H7.75C7.33579 13 7 12.6642 7 12.25Z" fill="currentColor"></path></svg><span class="sl">Digest</span></button></li><li><button type="button" class="sitem" data-tab="tasks"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path opacity="0.4" d="M13.2501 2H4.75012C3.23134 2 2.00012 3.23122 2.00012 4.75V13.25C2.00012 14.7688 3.23134 16 4.75012 16H13.2501C14.7689 16 16.0001 14.7688 16.0001 13.25V4.75C16.0001 3.23122 14.7689 2 13.2501 2Z" fill="currentColor" data-color="color-2"></path> <path d="M13.1017 5.59177C12.8566 5.25977 12.3839 5.19038 12.0529 5.43698C10.3302 6.71728 8.8351 8.39793 7.5959 10.4433C7.1223 9.69873 6.6057 9.04725 6.0314 8.47055C5.7384 8.17755 5.2638 8.17611 4.9709 8.46811C4.6779 8.76061 4.676 9.23525 4.9689 9.52915C5.716 10.2791 6.3585 11.1873 6.9328 12.3045C7.0607 12.5535 7.31659 12.7108 7.59689 12.7118H7.59979C7.87809 12.7118 8.134 12.5575 8.2639 12.3104C9.5139 9.9295 11.0901 8.02226 12.9475 6.64096C13.2805 6.39386 13.3488 5.92377 13.1017 5.59177Z" fill="currentColor"></path></svg><span class="sl">Tasks</span><span class="sn" id="tn"></span></button></li><li><button type="button" class="sitem" data-tab="calendar"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m1.5,5.5v8.25c0,1.5186,1.2307,2.75,2.75,2.75h9.5c1.5193,0,2.75-1.2314,2.75-2.75V5.5H1.5Z" fill="currentColor" fill-rule="evenodd" opacity="0.4" data-color="color-2"></path><path d="m6.5,1.25c0-.4142-.3358-.75-.75-.75s-.75.3358-.75.75v1.25h-.75c-1.5192,0-2.75,1.2308-2.75,2.75v1.25h15v-1.25c0-1.5192-1.2308-2.75-2.75-2.75h-.75v-1.25c0-.4142-.3358-.75-.75-.75s-.75.3358-.75.75v1.25h-5v-1.25Z" fill-rule="evenodd" fill="currentColor"></path><path d="m9,8.75c-.551,0-1,.449-1,1s.449,1,1,1,1-.449,1-1-.449-1-1-1Z" fill="currentColor"></path><path d="m12.5,10.75c.551,0,1-.449,1-1s-.449-1-1-1-1,.449-1,1,.449,1,1,1Z" fill="currentColor"></path><path d="m9,11.75c-.551,0-1,.449-1,1s.449,1,1,1,1-.449,1-1-.449-1-1-1Z" fill="currentColor"></path><path d="m5.5,11.75c-.551,0-1,.449-1,1s.449,1,1,1,1-.449,1-1-.449-1-1-1Z" fill="currentColor"></path><path d="m12.5,11.75c-.551,0-1,.449-1,1s.449,1,1,1,1-.449,1-1-.449-1-1-1Z" fill="currentColor"></path></svg><span class="sl">Calendar</span></button></li><li><button type="button" class="sitem" data-tab="feed"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.5 3.75C11.5 2.78379 12.2838 2 13.25 2H15.25C16.2162 2 17 2.78379 17 3.75V5.75C17 6.71621 16.2162 7.5 15.25 7.5H13.25C12.2838 7.5 11.5 6.71621 11.5 5.75V3.75Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M1 8C1 7.03379 1.78379 6.25 2.75 6.25H4.75C5.71621 6.25 6.5 7.03379 6.5 8V10C6.5 10.9662 5.71621 11.75 4.75 11.75H2.75C1.78379 11.75 1 10.9662 1 10V8Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M11.5 12.25C11.5 11.2838 12.2838 10.5 13.25 10.5H15.25C16.2162 10.5 17 11.2838 17 12.25V14.25C17 15.2162 16.2162 16 15.25 16H13.25C12.2838 16 11.5 15.2162 11.5 14.25V12.25Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path d="M9 1C9.41421 1 9.75 1.33579 9.75 1.75V4H11.5V5.5H9.75V12.5H11.5V14H9.75V16.25C9.75 16.6642 9.41421 17 9 17C8.58579 17 8.25 16.6642 8.25 16.25V9.75H6.5V8.25H8.25V1.75C8.25 1.33579 8.58579 1 9 1Z" fill="currentColor"></path></svg><span class="sl">Feed</span></button></li><li><button type="button" class="sitem" data-tab="backlog"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M7.76863 1.12885C11.4751 0.354749 14.75 3.16999 14.75 6.74999C14.75 8.82737 13.6463 10.6414 12 11.6506V13L5.99996 13V11.6505C4.0676 10.4651 2.89153 8.17058 3.35019 5.66114L3.35049 5.65951C3.76531 3.41782 5.59416 1.58298 7.76863 1.12885Z" fill="currentColor" fill-opacity="0.4" data-color="color-2"></path> <path d="M12 13V14.25C12 15.7692 10.7692 17 9.25 17H8.75C7.23079 17 6 15.7692 6 14.25V13H12Z" fill="currentColor"></path></svg><span class="sl">Backlog</span></button></li></ul>
+  <div class="tpill" role="timer" hidden></div>
   <div id="sideProj"></div>
   <p class="stamp sstamp" id="stamp">Loading…</p>
 </nav>
@@ -706,6 +743,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}
   <div class="top">
     <button type="button" class="sidebtn" id="sideOpen" aria-label="Show sidebar" title="Show sidebar"><svg class="nico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path opacity="0.4" d="M14.2501 2H3.75012C2.23134 2 1.00012 3.23122 1.00012 4.75V13.25C1.00012 14.7688 2.23134 16 3.75012 16H14.2501C15.7689 16 17.0001 14.7688 17.0001 13.25V4.75C17.0001 3.23122 15.7689 2 14.2501 2Z" fill="currentColor" data-color="color-2"></path> <path d="M7.25012 4.5H4.25012C3.83591 4.5 3.50012 4.83579 3.50012 5.25V12.75C3.50012 13.1642 3.83591 13.5 4.25012 13.5H7.25012C7.66434 13.5 8.00012 13.1642 8.00012 12.75V5.25C8.00012 4.83579 7.66434 4.5 7.25012 4.5Z" fill="currentColor"></path></svg></button>
     <span class="ptitle" id="ptitle">Digest</span>
+    <div class="tpill" role="timer" hidden></div>
   </div>
 
   <section class="panel" id="digest" role="tabpanel" aria-labelledby="tab-digest">
@@ -948,18 +986,38 @@ const TYPES=[["call","Calls"],["review","Review"],["design","Design"],["research
 function typedRows(ts,mi){const hasM=mi&&mi.n>0;if(!hasM&&!ts.some(t=>t.type))return ts.map(taskRow).join("");
   const known=TYPES.map(x=>x[0]),groups=[...TYPES,["","Other"]].map(([k,l])=>[k,l,ts.filter(t=>k?t.type===k:!known.includes(t.type))]).filter(g=>g[2].length||(hasM&&g[0]==="call"));
   return groups.map(([k,l,g])=>{const wm=hasM&&k==="call";const m=g.filter(isOpenSt).reduce((n,t)=>n+(t.estimate||0),0)+(wm?mi.m:0),n=g.length+(wm?mi.n:0);return `<li class="tsub" data-type="${k}">${l} · ${n}${m?` · ~${fmtEst(m)}`:""}</li>`+(wm?`<li class="mli">${mi.html}</li>`:"")+g.map(taskRow).join("")}).join("")}
+// ---------- трекер времени: tracked — накопленные минуты, timerAt — старт идущего таймера; один таймер на всё ----------
+const TICO={"play": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M1 9C1 4.58168 4.58179 1 9 1C13.4182 1 17 4.58168 17 9C17 13.4183 13.4182 17 9 17C4.58179 17 1 13.4183 1 9Z\" fill=\"currentColor\" fill-opacity=\"0.4\" data-color=\"color-2\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M6.49896 6.87101C6.49896 5.905 7.54669 5.30636 8.37852 5.79096L12.0298 7.92011C12.857 8.40249 12.857 9.59852 12.0298 10.0809L8.37879 12.2099C7.54696 12.6945 6.49896 12.096 6.49896 11.13V6.87101Z\" fill=\"currentColor\"></path>", "stop": "<circle cx=\"9\" cy=\"9\" r=\"8\" fill=\"currentColor\" opacity=\".4\" stroke-width=\"0\" data-color=\"color-2\"></circle><rect x=\"5.5\" y=\"5.5\" width=\"7\" height=\"7\" rx=\"1.75\" ry=\"1.75\" stroke-width=\"0\" fill=\"currentColor\"></rect>", "watch": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M2 10C2 6.134 5.13377 3 9 3C12.8662 3 16 6.134 16 10C16 13.866 12.8662 17 9 17C5.13377 17 2 13.866 2 10Z\" fill=\"currentColor\" fill-opacity=\"0.4\" data-color=\"color-2\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M6.1717 7.17167C6.46459 6.87877 6.93946 6.87877 7.23236 7.17166L9.53036 9.46966C9.82325 9.76255 9.82325 10.2374 9.53036 10.5303C9.23746 10.8232 8.76259 10.8232 8.4697 10.5303L6.1717 8.23233C5.8788 7.93943 5.8788 7.46456 6.1717 7.17167Z\" fill=\"currentColor\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M13.7197 2.21967C14.0126 1.92678 14.4874 1.92678 14.7803 2.21967L16.7803 4.21967C17.0732 4.51256 17.0732 4.98744 16.7803 5.28033C16.4874 5.57322 16.0126 5.57322 15.7197 5.28033L13.7197 3.28033C13.4268 2.98744 13.4268 2.51256 13.7197 2.21967Z\" fill=\"currentColor\"></path> <path d=\"M6.75 0.5C6.33579 0.5 6 0.835786 6 1.25C6 1.66421 6.33579 2 6.75 2H8.25V3.0397C8.4964 3.01346 8.74663 3 9 3C9.25337 3 9.5036 3.01346 9.75 3.0397V2H11.25C11.6642 2 12 1.66421 12 1.25C12 0.835786 11.6642 0.5 11.25 0.5H6.75Z\" fill=\"currentColor\"></path>"};
+const tico=k=>`<svg class="tico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${TICO[k]}</svg>`;
+const spentMin=(t,at=Date.now())=>(t.tracked||0)+(t.timerAt?Math.max(0,(at-Date.parse(t.timerAt))/60000):0);
+const clockF=m=>{const s=Math.floor(m*60),h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60,p=n=>String(n).padStart(2,"0");return h?`${h}:${p(mm)}:${p(ss)}`:`${mm}:${p(ss)}`};
+const fmtSpent=m=>m<=0?"":m<1?"<1m":m<60?`${Math.round(m)}m`:`${Math.floor(m/60)}h${Math.round(m%60)?" "+Math.round(m%60)+"m":""}`;
+const stopPatch=t=>({tracked:Math.round(spentMin(t)*100)/100,timerAt:null});
+const clockHtml=t=>{const m=spentMin(t),over=t.estimate&&m>t.estimate;return `<span${over?' class="over"':""}>${clockF(m)}</span>${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}`};
+const spentHtml=t=>{const m=spentMin(t);if(!m)return "";const over=t.estimate&&m>t.estimate;return `<span class="spent" title="Tracked ${fmtSpent(m)}${t.estimate?" of "+fmtSpent(t.estimate)+" estimate":""}"><span${over?' class="over"':""}>${fmtSpent(m)}</span>${t.estimate?" / ":""}</span>`};
+const timerBtn=t=>{const on=!!t.timerAt;return `<button type="button" class="tplay${on?" on":""}" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer: ${esc(t.title)}" title="${on?"Stop":"Start"} timer">${on?`<span class="tclock" data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:""}${tico(on?"stop":"play")}</button>`};
+function saveTimer(t,p){Object.assign(t,p);db.collection("tasks").doc(t.id).update(p).catch(()=>{$("tnote").textContent="Timer wasn't saved. Try again."})}
+function startTimer(id){if(!db)return;for(const x of tasks)if(x.timerAt&&x.id!==id)saveTimer(x,stopPatch(x));const t=tasks.find(x=>x.id===id);if(!t||t.timerAt)return;
+  saveTimer(t,{timerAt:new Date().toISOString(),...(st(t)==="todo"?{status:"progress",done:false}:{})});renderTasks();renderProjects();renderTimer()}
+function stopTimer(id){const t=tasks.find(x=>x.id===id);if(!t||!t.timerAt||!db)return;saveTimer(t,stopPatch(t));renderTasks();renderProjects();renderTimer()}
+function renderTimer(){const t=tasks.find(x=>x.timerAt);for(const el of document.querySelectorAll(".tpill")){el.hidden=!t;if(!t){el.innerHTML="";continue}
+  el.innerHTML=`<button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc"><span class="tdot" aria-hidden="true"></span><span data-pclock="1">${clockHtml(t)}</span></span></button><button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="Stop timer" title="Stop timer">${tico("stop")}</button>`}}
+setInterval(()=>{const t=tasks.find(x=>x.timerAt);if(!t)return;const h=clockHtml(t);for(const el of document.querySelectorAll(`[data-clock="${CSS.escape(t.id)}"],[data-pclock]`))el.innerHTML=h},1000);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-timer]");if(b){e.stopPropagation();const t=tasks.find(x=>x.id===b.dataset.timer);if(t)t.timerAt?stopTimer(t.id):startTimer(t.id);return}
+  const g=e.target.closest(".tpill [data-goto]");if(g){const id=g.dataset.goto;go("tasks");setTimeout(()=>document.querySelector(`#open li[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center"}),50)}},true);
 function taskRow(t,mode){const inP=mode==="proj",inB=mode==="board";
   const s=st(t),closed=!isOpenSt(t);
   const late=t.due&&!closed&&t.due<today;
   const isOpen=openTasks.has(t.id);
   const subs=t.subtasks||[],nDone=subs.filter(x=>x.done).length;
   const links=[...(t.links||[]),...(t.url&&!(t.links||[]).some(l=>l.url===t.url)?[{label:"Source",url:t.url}]:[])];
-  return `<li class="task ${t.unread?"unread":""} ${closed?"done":""} ${s==="progress"?"prog":""} ${s==="canceled"?"canceled":""} ${isOpen?"open":""}" data-id="${esc(t.id)}">
+  return `<li class="task ${t.timerAt?"running":""} ${closed?"":"timable"} ${t.unread?"unread":""} ${closed?"done":""} ${s==="progress"?"prog":""} ${s==="canceled"?"canceled":""} ${isOpen?"open":""}" data-id="${esc(t.id)}">
     ${closed?"":`<button class="grip" type="button" aria-label="Drag: ${esc(t.title)}" title="Drag"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="6" r="1"/><circle cx="6" cy="6" r="1"/><circle cx="2" cy="10" r="1"/><circle cx="6" cy="10" r="1"/></g></svg></button>`}
     <input type="checkbox" data-id="${esc(t.id)}" aria-label="Done: ${esc(t.title)}" ${!closed&&subs.length&&(nDone||s==="progress")?`class="sp" style="--p:${(nDone/subs.length*100).toFixed(1)}%"`:""} ${s==="done"?"checked":""} ${db?"":"disabled"}>
     <button class="thead" type="button" data-id="${esc(t.id)}" aria-expanded="${isOpen}">
-      <span class="title">${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inB?((t.project||t.due||(!closed&&t.estimate))?`<span class="bmeta">${[t.project?esc(t.project):"",t.due?`<span class="${late?"late":""}">${esc(fd(t.due))}</span>`:"",!closed&&t.estimate?fmtEst(t.estimate):""].filter(Boolean).join(" · ")}</span>`:""):inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&closed?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (!closed&&t.estimate?`<span class="est">${fmtEst(t.estimate)}${r?" · ":""}</span>`:"")+r})()}</span>
+      <span class="title">${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inB?((t.project||t.due||(!closed&&t.estimate))?`<span class="bmeta">${[t.project?esc(t.project):"",t.due?`<span class="${late?"late":""}">${esc(fd(t.due))}</span>`:"",!closed&&t.estimate?fmtEst(t.estimate):""].filter(Boolean).join(" · ")}</span>`:""):inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&closed?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (!closed&&(t.estimate||t.tracked)?`<span class="est">${spentHtml(t)}${t.estimate?fmtEst(t.estimate):""}${r?" · ":""}</span>`:"")+(closed&&t.tracked?`<span class="est">${fmtSpent(spentMin(t))}${r?" · ":""}</span>`:"")+r})()}</span>
     </button>
+    ${!closed||t.timerAt?timerBtn(t):""}
     ${isOpen?`<div class="tdetail">
       ${subs.length?`<ul class="subs">${subs.map((x,j)=>`<li class="${x.done?"sdone":""}"><label><input type="checkbox" class="sub" data-tid="${esc(t.id)}" data-sub="${j}" ${x.done?"checked":""} ${db?"":"disabled"}><span>${esc(x.title)}</span></label></li>`).join("")}</ul>`:""}
       ${links.length?`<div class="chips">${links.map(linkChip).join("")}</div>`:""}
@@ -1387,7 +1445,8 @@ async function onCheck(e){
 }
 async function setStatus(id,s){
   const closed=s==="done"||s==="canceled";
-  await db.collection("tasks").doc(id).update({status:s,done:s==="done",doneAt:closed?new Date().toISOString():null});
+  const t=tasks.find(x=>x.id===id);const stop=closed&&t&&t.timerAt?stopPatch(t):{};
+  await db.collection("tasks").doc(id).update({status:s,done:s==="done",doneAt:closed?new Date().toISOString():null,...stop});if(stop.tracked!=null){Object.assign(t,stop);renderTimer()}
 }
 // Контекстное меню статуса: правый клик, долгое нажатие на телефоне или клавиша меню
 let menuEl=null;
@@ -1404,7 +1463,7 @@ function openMenu(id,x,y,kind="task"){
   menuAt={x:scrollX,y:scrollY,w:innerWidth,h:innerHeight};
   menuEl=document.createElement("div");menuEl.className="menu";menuEl.setAttribute("role","menu");
   menuEl.innerHTML=isI?tyOpts().map(tyBtn).join("")+`<hr><button role="menuitem" data-idone="${t.done?"0":"1"}"><span class="si ${t.done?"todo":"done"}"></span><span>${t.done?"Reopen":"Done"}</span><span></span></button>`
-    :`<div class="mtabs" role="group" aria-label="Status">${ST.map(([k,l])=>`<button role="menuitemradio" aria-checked="${k===cur}" data-s="${k}" title="${l}" aria-label="${l}"><span class="si ${k}"></span></button>`).join("")}</div><hr><button role="menuitem" class="hassub" data-sub="due" aria-haspopup="menu" aria-expanded="false">${mico("due")}<span>Move to</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="type" aria-haspopup="menu" aria-expanded="false">${mico("type")}<span>Type</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="est" aria-haspopup="menu" aria-expanded="false">${mico("est")}<span>Estimate</span><span class="ck">›</span></button><hr><button role="menuitem" class="del" data-s="removed">${mico("del")}<span>Not my task</span><span></span></button>`;
+    :`<div class="mtabs" role="group" aria-label="Status">${ST.map(([k,l])=>`<button role="menuitemradio" aria-checked="${k===cur}" data-s="${k}" title="${l}" aria-label="${l}"><span class="si ${k}"></span></button>`).join("")}</div><hr><button role="menuitem" class="hassub" data-sub="due" aria-haspopup="menu" aria-expanded="false">${mico("due")}<span>Move to</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="type" aria-haspopup="menu" aria-expanded="false">${mico("type")}<span>Type</span><span class="ck">›</span></button><button role="menuitem" class="hassub" data-sub="est" aria-haspopup="menu" aria-expanded="false">${mico("est")}<span>Estimate</span><span class="ck">›</span></button>${isOpenSt(t)||t.timerAt?`<hr><button role="menuitem" data-tact="toggle">${tico(t.timerAt?"stop":"play")}<span>${t.timerAt?"Stop timer":"Start timer"}</span><span></span></button>${spentMin(t)>0?`<button role="menuitem" data-tact="reset">${tico("watch")}<span>Reset tracked time</span><span></span></button>`:""}`:""}<hr><button role="menuitem" class="del" data-s="removed">${mico("del")}<span>Not my task</span><span></span></button>`;
   document.body.appendChild(menuEl);
   const r=menuEl.getBoundingClientRect();
   menuEl.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";
@@ -1433,6 +1492,7 @@ function openMenu(id,x,y,kind="task"){
     if(e.target.closest(".submenu"))return;if(aim){aimT=setTimeout(()=>hoverApply(p),150);return}hoverApply(p)});
   menuEl.addEventListener("click",async e=>{
     const hs=e.target.closest(".hassub");if(hs){openSub(hs,true);return}
+    const ta=e.target.closest("button[data-tact]");if(ta){closeMenu();if(ta.dataset.tact==="toggle"){t.timerAt?stopTimer(id):startTimer(id)}else{saveTimer(t,{tracked:0,...(t.timerAt?{timerAt:new Date().toISOString()}:{})});renderTasks();renderProjects();renderTimer()}return}
     const d=e.target.closest("button[data-due]");if(d){closeMenu();const k=d.dataset.due||null;
       try{await db.collection("tasks").doc(id).update({due:k,inbox:false})}catch{$("tnote").textContent="Date wasn't saved. Try again."}return}
     const es=e.target.closest("button[data-est]");if(es){closeMenu();const m=+es.dataset.est||null;if((t.estimate||null)===m)return;t.estimate=m;renderTasks();renderProjects();
@@ -1492,7 +1552,7 @@ $("addform").addEventListener("submit",async e=>{
   if(!db){window.radarReady&&window.radarReady();document.documentElement.classList.remove("booting");$("stamp").textContent="No connection to the database";$("addform").hidden=true;$("open").innerHTML=`<li class="empty">Tasks didn't load. Check your connection and reload.</li>`;return}
   const timer=setTimeout(()=>{$("stamp").textContent="Data hasn't loaded yet"},10000);
   db.collection("projects").onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);projects=s.docs.map(d=>({id:d.id,...d.data()}));renderProjects()},()=>clearTimeout(timer));
-  db.collection("tasks").onSnapshot(s=>{tasks=s.docs.map(d=>({id:d.id,...d.data()}));renderTasks()},()=>{});
+  db.collection("tasks").onSnapshot(s=>{tasks=s.docs.map(d=>({id:d.id,...d.data()}));renderTasks();renderTimer()},()=>{});
   db.doc("meta/meetings").onSnapshot(s=>{meetings=s.exists?(s.data().items||[]):[];renderTasks()},()=>{});
   db.collection("backlog").onSnapshot(s=>{ideas=s.docs.map(d=>({id:d.id,...d.data()}));renderBacklog()},()=>{});
   db.collection("plog").onSnapshot(s=>{plog=s.docs.map(d=>({id:d.id,...d.data()}));renderProjects()},()=>{});
