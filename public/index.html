@@ -760,10 +760,10 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 .tpill{display:flex;align-items:flex-start;gap:2px;padding:2px;border-radius:10px;background:var(--tmbg);color:var(--tm)}
 .tpill.over{--tm:var(--bad);--tmbg:color-mix(in srgb,var(--bad) 16%,transparent)}
 .tpill[hidden]{display:none!important}
-.tpill.idle{--tm:var(--muted);--tmbg:color-mix(in srgb,var(--fg) 6%,transparent)}.tpill.idle .tpc{font-weight:400}
+.tpill.idle{--tm:var(--muted);--tmbg:color-mix(in srgb,var(--fg) 6%,transparent)}.tpill.idle .tpc{font-weight:400}.tpill.idle .tpn{color:var(--fg)}
 .tpill .tpt{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:6px 8px 6px 10px;border-radius:8px;cursor:pointer}
 .tpill .tdot{width:7px;height:7px;border-radius:50%;background:var(--tm);flex:none;animation:tpulse 1.6s ease-in-out infinite}
-.tpill .tpn{min-width:0;color:var(--fg);font-size:13px;line-height:1.35}
+.tpill .tpn{min-width:0;color:var(--tm);font-size:13px;line-height:1.35}
 .top .tpill .tpn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tpill .tpc{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;color:var(--tm);font-weight:500;font-size:13px}
 .tpill .tpe,.tpill .tce{color:var(--tm);opacity:.65;font-weight:400}
