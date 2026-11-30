@@ -859,6 +859,8 @@ details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{
   .tabbar{bottom:calc(-1 * var(--vbfix))}
   .top{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px) - var(--vbfix))}
   body{padding-top:calc(env(safe-area-inset-top,0px) - var(--stfix) + 8px)}
+  /* короткая страница: iOS PWA ставит fixed-низ по высоте документа — делаем документ не короче экрана */
+  html{min-height:100%}body{box-sizing:border-box;min-height:calc(100vh - 16px);min-height:calc(100lvh - 16px)}
   .wrap{padding-top:0}
   body:has(.top .tpill){padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}
   body::before{display:none}
