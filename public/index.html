@@ -714,6 +714,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 .tpill{display:flex;align-items:flex-start;gap:2px;padding:2px;border-radius:10px;background:var(--tmbg);color:var(--tm)}
 .tpill.over{--tm:var(--bad);--tmbg:color-mix(in srgb,var(--bad) 16%,transparent)}
 .tpill[hidden]{display:none!important}
+.tpill.idle{--tm:var(--muted);--tmbg:color-mix(in srgb,var(--fg) 6%,transparent)}.tpill.idle .tpc{font-weight:400}
 .tpill .tpt{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:6px 8px 6px 10px;border-radius:8px;cursor:pointer}
 .tpill .tdot{width:7px;height:7px;border-radius:50%;background:var(--tm);flex:none;animation:tpulse 1.6s ease-in-out infinite}
 .tpill .tpn{min-width:0;color:var(--fg);font-size:13px;line-height:1.35}
@@ -1007,8 +1008,12 @@ function saveTimer(t,p){Object.assign(t,p);db.collection("tasks").doc(t.id).upda
 function startTimer(id){if(!db)return;for(const x of tasks)if(x.timerAt&&x.id!==id)saveTimer(x,stopPatch(x));const t=tasks.find(x=>x.id===id);if(!t||t.timerAt)return;
   saveTimer(t,{timerAt:new Date().toISOString(),...(st(t)==="todo"?{status:"progress",done:false}:{})});renderTasks();renderProjects();renderTimer()}
 function stopTimer(id){const t=tasks.find(x=>x.id===id);if(!t||!t.timerAt||!db)return;saveTimer(t,stopPatch(t));renderTasks();renderProjects();renderTimer()}
-function renderTimer(){const t=tasks.find(x=>x.timerAt);for(const el of document.querySelectorAll(".tpill")){el.hidden=!t;el.classList.toggle("over",!!t&&isOver(t));if(!t){el.innerHTML="";continue}
-  el.innerHTML=`<button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc"><span class="tdot" aria-hidden="true"></span><span data-pclock="1">${clockHtml(t)}</span></span></button><button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="Stop timer" title="Stop timer">${tico("stop")}</button>`}}
+// После стопа плашка остаётся с последней задачей и кнопкой Play (id хранится локально).
+function renderTimer(){const run=tasks.find(x=>x.timerAt);let last=null;try{last=localStorage.getItem("radar.lastTimer")}catch{}
+  if(run&&run.id!==last){try{localStorage.setItem("radar.lastTimer",run.id)}catch{}last=run.id}
+  const t=run||tasks.find(x=>x.id===last&&isOpenSt(x)),on=!!(t&&t.timerAt);
+  for(const el of document.querySelectorAll(".tpill")){el.hidden=!t;el.classList.toggle("idle",!!t&&!on);el.classList.toggle("over",on&&isOver(t));if(!t){el.innerHTML="";continue}
+  el.innerHTML=`<button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc">${on?`<span class="tdot" aria-hidden="true"></span><span data-pclock="1">${clockHtml(t)}</span>`:`<span>${fmtSpent(spentMin(t))||"0m"}${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}</span>`}</span></button><button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer" title="${on?"Stop":"Start"} timer">${tico(on?"stop":"play")}</button>`}}
 setInterval(()=>{const t=tasks.find(x=>x.timerAt);if(!t)return;const h=clockHtml(t),ov=isOver(t);for(const el of document.querySelectorAll(".tpill,.tplay.on"))el.classList.toggle("over",ov);for(const el of document.querySelectorAll(`[data-clock="${CSS.escape(t.id)}"],[data-pclock]`))el.innerHTML=h},1000);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-timer]");if(b){e.stopPropagation();const t=tasks.find(x=>x.id===b.dataset.timer);if(t)t.timerAt?stopTimer(t.id):startTimer(t.id);return}
   const g=e.target.closest(".tpill [data-goto]");if(g){const id=g.dataset.goto;go("tasks");if(!openTasks.has(id)){openTasks.add(id);renderTasks()}setTimeout(()=>{const li=[...document.querySelectorAll(`li[data-id="${CSS.escape(id)}"]`)].find(x=>x.offsetParent);li?.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})},80)}},true);
