@@ -601,6 +601,7 @@ a.mcard:hover,a.mcard:focus-visible{background:color-mix(in srgb,var(--call) 22%
 .menu .mico{color:var(--muted);justify-self:center}.menu .del .mico{color:currentColor}
 .mcard .mdur{color:var(--faint);font-size:13px;font-variant-numeric:tabular-nums;flex:none}@media (max-width:520px){.mcard .mdur{display:none}}
 .pagehead{margin:0 0 -8px}
+.pdesc{margin:0;max-width:680px;font-size:15px;line-height:1.5;color:var(--fg);white-space:pre-line}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -818,7 +819,7 @@ function projPage(p){
   return `<div class="ppage">
     <header class="phead"><h1>${esc(p.name)}</h1><p class="pmeta">${esc(state)}${p.updated?` · updated ${esc(fd(p.updated))}`:""}</p></header>
     <div class="tabs ptabs" role="tablist" aria-label="Project sections">${PTABS.map(([k,l])=>`<button type="button" role="tab" class="tab" data-ptab="${k}" data-pid="${esc(p.id)}" aria-selected="${tab===k}">${l}${n[k]?`<span class="n">${n[k]}</span>`:""}</button>`).join("")}</div>
-    ${tab==="log"?logTab(p,lg):tab==="docs"?docsTab(dc):tab==="refs"?refsTab(rf):refsHtml(p,(p.links||[]).filter(isPrev)).replace('<div class="chips">','<div class="chips plinks">')+projOverview(p)}
+    ${tab==="log"?logTab(p,lg):tab==="docs"?docsTab(dc):tab==="refs"?refsTab(rf):refsHtml(p,(p.links||[]).filter(isPrev)).replace('<div class="chips">','<div class="chips plinks">')+(p.description?`<p class="pdesc">${esc(p.description)}</p>`:"")+projOverview(p)}
   </div>`;
 }
 $("groups").addEventListener("click",e=>{const t=e.target.closest("[data-ptab]");if(t){(UI.ptab||(UI.ptab={}))._=t.dataset.ptab;saveUI();renderProjects();return}
