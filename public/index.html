@@ -316,6 +316,8 @@ a.mcard:hover,a.mcard:focus-visible{background:var(--chip-h,rgba(0,0,0,.07));out
 .esum{color:var(--faint)}
 .rows>li.mli::before,.rows>li.mli::after,.rows>li.mli+li::before{content:none}
 .tlist>li.mli{list-style:none;margin:0 0 4px}.tlist>li.mli .mcards{margin:0}
+/* Digest Today: одна сетка (Max, 2 Dec) — подзаголовки по левому краю чекбоксов, звонки как во вкладке Tasks */
+#nowSec .rows>li.mli{list-style:none;margin:0 0 4px}#nowSec .rows>li.mli .mcards{margin:0}
 .dl{color:var(--fg);font-weight:600}
 .late .dl{color:inherit}
 /* мобилка: без зума и горизонтального скролла */
@@ -330,6 +332,9 @@ img,video{max-width:100%}
 .tlist>li.tsub,#nowSec .rows>li.tsub{list-style:none;font-size:14px;color:var(--faint);padding:10px 10px 4px;letter-spacing:.01em}
 .tlist>li.tsub:first-child,#nowSec .rows>li.tsub:first-child{padding-top:4px}
 .rows>li.tsub+li.task::before{content:none}
+#nowSec .rows>li.tsub{padding-left:0;padding-right:0}
+/* оценка справа заканчивается там же, где плашка таймера */
+.task .thead .right{text-align:right;margin-right:-4px}
 .menu .submenu{position:absolute;left:calc(100% + 4px);min-width:180px;z-index:51}
 .menu .submenu.left{left:auto;right:calc(100% + 4px)}
 .menu .hassub[aria-expanded="true"]{background:var(--pill)}
@@ -1372,10 +1377,12 @@ function renderTasks(){if(dragging){pendingRender=true;return}pendingRender=fals
   if(projects.length)renderProjects();
   {// Today: все незакрытые задачи с просрочкой и на сегодня, в том же порядке, что во вкладке «Задачи».
    const act=open.filter(isOpenSt);
-   const near=act.filter(t=>t.due&&t.due<=today).sort((a,b)=>(a.due<b.due?-1:a.due>b.due?1:(a.order??500)-(b.order??500)));
-   const pick=near;
-   $("nowList").innerHTML=pick.length?typedRows(pick):`<li class="empty">Nothing for today.</li>`;$("nowSec").hidden=false;
-   $("toTasks").textContent=open.filter(isOpenSt).length>pick.length?`All tasks · ${open.filter(isOpenSt).length}`:"All tasks";}
+   // плюс закрытые сегодня (зачёркнутые, в своей подгруппе) и звонки дня из календаря в «Calls»
+   const doneToday=t=>st(t)==="done"&&t.doneAt&&iso(new Date(t.doneAt))===today,dk=t=>t.due&&t.due<today?t.due:today;
+   const pick=open.filter(t=>(isOpenSt(t)&&t.due&&t.due<=today)||doneToday(t)).sort((a,b)=>(dk(a)<dk(b)?-1:dk(a)>dk(b)?1:(a.order??500)-(b.order??500)));
+   const mi=meetInfo(today),pickOpen=pick.filter(isOpenSt).length;
+   $("nowList").innerHTML=pick.length||mi.n?typedRows(pick,mi):`<li class="empty">Nothing for today.</li>`;$("nowSec").hidden=false;
+   $("toTasks").textContent=open.filter(isOpenSt).length>pickOpen?`All tasks · ${open.filter(isOpenSt).length}`:"All tasks";}
   $("doneSec").hidden=!done.length;
   renderFeed();renderCalendar();renderBoard();
 }
