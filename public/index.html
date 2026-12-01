@@ -296,13 +296,13 @@ a.mcard:hover,a.mcard:focus-visible{background:var(--chip-h,rgba(0,0,0,.07));out
 .fempty{font-size:15px;color:var(--faint);padding:10px 0}
 @media (max-width:520px){.fbody{padding-left:8px}.fch .mt{min-width:0}}
 /* v32: Tasks — each section on a filled frame like Feed days */
-#open>details.sec+details.sec,#doneSec,#archSec{margin-top:22px}
-.tframe,#doneSec>.rows,#archSec>.rows{margin:12px -10px 0;padding:8px;background:var(--raised);border-radius:10px}
+#open>details.sec+details.sec,#doneSec,#archSec,#pDoneSec{margin-top:22px}
+.tframe,#doneSec>.rows,#archSec>.rows,#pDoneSec>.rows{margin:12px -10px 0;padding:8px;background:var(--raised);border-radius:10px}
 .tframe .tlist,.tframe .mcards{margin:0}
 .tframe .mcards{margin-bottom:2px}
 .tframe .mcard{margin:0;padding:9px 10px;background:var(--pill)}
-.tframe .task,#doneSec .task,#archSec .task{background:none;margin:0}
-.tframe .task:hover,.tframe .task.open,#doneSec .task:hover,#doneSec .task.open,#archSec .task:hover,#archSec .task.open{background:var(--pill)}
+.tframe .task,#doneSec .task,#archSec .task,#pDoneSec .task{background:none;margin:0}
+.tframe .task:hover,.tframe .task.open,#doneSec .task:hover,#doneSec .task.open,#archSec .task:hover,#pDoneSec .task:hover,#archSec .task.open,#pDoneSec .task.open{background:var(--pill)}
 .tframe .task.dragging{background:var(--pill)}
 /* v33: Inbox (outline frame) + unread dot + visible divider in an open task */
 :root{--line2:rgba(0,0,0,.1)}
@@ -384,7 +384,7 @@ a.mcard.past.notes:hover{opacity:1}
 .mcard .mlive{font-size:13px;color:var(--accent);flex:none}
 .mcard .mprog{position:absolute;left:0;top:0;bottom:0;background:rgba(127,127,127,.14);pointer-events:none}
 .mcard>span:not(.mprog){position:relative}
-.tframe .task.open .tdetail,#doneSec .task.open .tdetail,#archSec .task.open .tdetail,.fblock .task.open .tdetail{border-top-color:var(--line2)}
+.tframe .task.open .tdetail,#doneSec .task.open .tdetail,#archSec .task.open .tdetail,#pDoneSec .task.open .tdetail,.fblock .task.open .tdetail{border-top-color:var(--line2)}
 details.bsec{margin-top:18px}details.bsec>.bframe{margin-top:8px}
 .brun{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:var(--raised);font-size:14px;color:var(--fg)}
 .brun .bt{color:var(--muted)}.brun.failed{color:var(--muted)}
@@ -513,7 +513,7 @@ html,body{overscroll-behavior:none}
 
 /* v-hotfix: телефон — 18px поля страницы, блоки с выносом 10px стоят в 8px от края с обеих сторон */
 @media (max-width:520px){body{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}}
-.tframe,.fblock,#doneSec>.rows,#archSec>.rows{max-width:calc(100% + 20px)}
+.tframe,.fblock,#doneSec>.rows,#archSec>.rows,#pDoneSec>.rows{max-width:calc(100% + 20px)}
 
 /* телефон: верхняя полоса — кнопка меню и название раздела */
 @media (max-width:720px){
@@ -1114,9 +1114,13 @@ function teamHtml(p){
   if(!ms){return p.team&&p.team.length?`<div><h4>Team</h4><dl class="team">${p.team.map(t=>`<dt>${esc(t.role)}</dt><dd>${esc(t.who)}</dd>`).join("")}</dl></div>`:""}
   return `<div><h4>Team</h4><div class="chips">${ms.map(m=>{const tip=[m.role,m.does].filter(Boolean).join(" · ");
     return `<button type="button" class="chip person" data-tip="${esc(tip)}" aria-label="${esc(m.name)}: ${esc(tip)}"><span class="av">${m.avatar?`<img src="${esc(m.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:""}<i>${esc(initials(m.name))}</i></span>${esc(m.name)}</button>`}).join("")}</div></div>`}
+// Задачи проекта: открытые по сроку и порядку; закрытые (done, canceled) только во вкладке Tasks, свежие сверху (Max, 1 Dec)
+const projAll=p=>tasks.filter(t=>t.projectId===p.id&&st(t)!=="removed");
+const projOpen=p=>projAll(p).filter(isOpenSt).sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:(a.due||"9")>(b.due||"9")?1:(a.order??500)-(b.order??500));
+function tasksTab(p){const ts=projOpen(p),cl=projAll(p).filter(t=>!isOpenSt(t)).sort((a,b)=>(b.doneAt||"").localeCompare(a.doneAt||""));
+  return `<div>${ts.length?`<ul class="rows ptasks">${ts.map(t=>taskRow(t,"proj")).join("")}</ul>`:`<p class="empty pempty">No open tasks${cl.length?"":" yet"}.</p>`}${cl.length?`<details class="sec" id="pDoneSec"${(UI.sec||{}).pDoneSec?" open":""}><summary><span><b class="dl">Closed</b> · ${cl.length}</span></summary><ul class="rows ptasks secbody">${cl.map(t=>taskRow(t,"proj")).join("")}</ul></details>`:""}</div>`}
 function projOverview(p){
-  const ts=tasks.filter(t=>t.projectId===p.id&&st(t)!=="removed"&&keepInList(t)).sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:(a.due||"9")>(b.due||"9")?1:(a.order??500)-(b.order??500));
-  const state=(GROUPS.find(([k])=>k===p.state)||[,""])[1];
+  const ts=projOpen(p);
   return `
     ${ts.length?`<section><h4>Tasks · ${ts.length}</h4><ul class="rows ptasks">${ts.map(t=>taskRow(t,"proj")).join("")}</ul></section>`:""}
     ${p.design&&p.design.length?`<section><h4>From design</h4>${ul(p.design)}</section>`:""}
@@ -1124,11 +1128,11 @@ function projOverview(p){
     ${teamHtml(p).replace(/^<div>/,"<section>").replace(/<\/div>$/,"</section>")}
     ${(p.links||[]).filter(l=>!isPrev(l)).length?`<section><h4>Links</h4><div class="chips">${p.links.filter(l=>!isPrev(l)).map(linkChip).join("")}</div></section>`:""}`;
 }
-// Вкладки проекта: Overview / Log / Documents / References
+// Вкладки проекта: Overview / Tasks / Log / Documents / References
 // plog/<id> {projectId,date,time?,kind:call|message|doc,title,url?,source?,decisions[],notes[]}; projects/<id>.decisions {updated,items[]}
 // pdocs/<id> {projectId,title,url?,kind?,summary?,points[],addedAt?,order?}; prefs/<id> {projectId,title?,caption?,url?,items[{type:image|video,url|path,w,h,caption}],createdAt?,order?}
 let plog=[],pdocs=[],prefs=[];
-const PTABS=[["overview","Overview"],["log","Log"],["docs","Documents"],["refs","References"]];
+const PTABS=[["overview","Overview"],["tasks","Tasks"],["log","Log"],["docs","Documents"],["refs","References"]];
 const ptabOf=()=>(UI.ptab||{})._||"overview"; // одна открытая таба для всех проектов (Max, 30 Nov)
 const dashUl=a=>`<ul class="dash">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
 const titleLink=(t,u)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener"><span class="lico" aria-hidden="true">${ICONS[svcOf(u)]||""}</span>${esc(t)}</a>`:esc(t);
@@ -1144,12 +1148,12 @@ function refsTab(rf){const items=rf.slice().sort((a,b)=>(a.order??0)-(b.order??0
   if(!items.length)return `<p class="empty pempty">No references yet. Images, videos and groups of them with captions appear here.</p>`;
   return `<div class="pcards">${items.map(r=>{const ms=r.items||[];return `<article class="pcard pref">${r.title||r.url?`<header><b>${titleLink(r.title||r.url,r.url)}</b></header>`:""}${ms.length?`<div class="gal" role="list">${ms.map((m,n)=>{const src=imgSrc(m),ar=m.w&&m.h?m.w/m.h:1.6;return `<figure class="rfig" role="listitem">${isVid(m)?`<div class="gi rvid" style="aspect-ratio:${ar.toFixed(3)}">${src?`<video src="${esc(src)}" controls playsinline preload="metadata"></video>`:""}</div>`:`<button type="button" class="gi rimg" data-ref="${esc(r.id)}" data-n="${n}" style="aspect-ratio:${ar.toFixed(3)}" aria-label="${esc(m.caption||"Open image "+(n+1))}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:""}</button>`}${m.caption?`<figcaption>${esc(m.caption)}</figcaption>`:""}</figure>`}).join("")}</div>`:""}${r.caption?`<p>${esc(r.caption)}</p>`:""}</article>`}).join("")}</div>`}
 function projPage(p){
-  const lg=plog.filter(x=>x.projectId===p.id),dc=pdocs.filter(x=>x.projectId===p.id),rf=prefs.filter(x=>x.projectId===p.id),tab=ptabOf(p.id),n={log:lg.length,docs:dc.length,refs:rf.length};
+  const lg=plog.filter(x=>x.projectId===p.id),dc=pdocs.filter(x=>x.projectId===p.id),rf=prefs.filter(x=>x.projectId===p.id),tab=ptabOf(p.id),n={tasks:projOpen(p).length,log:lg.length,docs:dc.length,refs:rf.length};
   const state=(GROUPS.find(([k])=>k===p.state)||[,""])[1];
   return `<div class="ppage">
     <header class="phead"><h1>${esc(p.name)}</h1><p class="pmeta">${esc(state)}${p.updated?` · updated ${esc(fd(p.updated))}`:""}</p></header>
     <div class="tabs ptabs" role="tablist" aria-label="Project sections">${PTABS.map(([k,l])=>`<button type="button" role="tab" class="tab" data-ptab="${k}" data-pid="${esc(p.id)}" aria-selected="${tab===k}">${l}${n[k]?`<span class="n">${n[k]}</span>`:""}</button>`).join("")}</div>
-    ${tab==="log"?logTab(p,lg):tab==="docs"?docsTab(dc):tab==="refs"?refsTab(rf):refsHtml(p,(p.links||[]).filter(isPrev)).replace('<div class="chips">','<div class="chips plinks">')+(p.description?`<p class="pdesc">${esc(p.description)}</p>`:"")+projOverview(p)}
+    ${tab==="tasks"?tasksTab(p):tab==="log"?logTab(p,lg):tab==="docs"?docsTab(dc):tab==="refs"?refsTab(rf):refsHtml(p,(p.links||[]).filter(isPrev)).replace('<div class="chips">','<div class="chips plinks">')+(p.description?`<p class="pdesc">${esc(p.description)}</p>`:"")+projOverview(p)}
   </div>`;
 }
 $("groups").addEventListener("click",e=>{const t=e.target.closest("[data-ptab]");if(t){(UI.ptab||(UI.ptab={}))._=t.dataset.ptab;saveUI();renderProjects();return}
