@@ -893,6 +893,16 @@ details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{
   .pblur i:nth-child(3){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 25%,transparent 60%);mask-image:linear-gradient(to bottom,#000 0,#000 25%,transparent 60%)}
   .pblur i:nth-child(4){background:linear-gradient(to bottom,var(--bg) 0,color-mix(in srgb,var(--bg) 70%,transparent) 45%,transparent 100%)}
 }
+
+/* Max, 1 Dec: прошедший звонок как в Notion Calendar: фон тот же, текст и время одним приглушённым тоном звонка, без прозрачности */
+:root{--call-past:color-mix(in srgb,var(--call) 36%,var(--faint))}
+.mcard.past,.mcard.past.notes,.wev.past,.ci.call.past{opacity:1}
+.mcard.past .mn,.mcard.past .mt,.mcard.past.now .mt{color:var(--call-past)}
+a.mcard.past:hover .mn{color:color-mix(in srgb,var(--call) 30%,var(--fg))}
+.wev.past{color:var(--call-past)}
+.wev.past b,.wev.past span{color:var(--call-past)}
+.wev.past{box-shadow:none}
+.ci.call.past span,.ci.call.past i{color:var(--call-past)}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
