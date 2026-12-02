@@ -899,15 +899,23 @@ details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{
   .pblur i:nth-child(4){background:linear-gradient(to bottom,var(--bg) 0,color-mix(in srgb,var(--bg) 70%,transparent) 45%,transparent 100%)}
 }
 
-/* Max, 1 Dec: прошедший звонок как в Notion Calendar: фон тот же, текст и время одним приглушённым тоном звонка, без прозрачности */
-:root{--call-past:color-mix(in srgb,var(--call) 36%,var(--faint))}
+/* Max, 2 Dec: прошедшая встреча целиком серая: нейтральная заливка, текст и время серым, без прозрачности */
+:root{--past-bg:color-mix(in srgb,var(--fg) 6%,transparent);--past-bg-h:color-mix(in srgb,var(--fg) 10%,transparent)}
 .mcard.past,.mcard.past.notes,.wev.past,.ci.call.past{opacity:1}
-.mcard.past .mn,.mcard.past .mt,.mcard.past.now .mt{color:var(--call-past)}
-a.mcard.past:hover .mn{color:color-mix(in srgb,var(--call) 30%,var(--fg))}
-.wev.past{color:var(--call-past)}
-.wev.past b,.wev.past span{color:var(--call-past)}
-.wev.past{box-shadow:none}
-.ci.call.past span,.ci.call.past i{color:var(--call-past)}
+.mcard.past,.tframe .mcard.past{background:var(--past-bg)}
+a.mcard.past:hover,a.mcard.past:focus-visible{background:var(--past-bg-h)}
+.mcard.past .mn{color:var(--muted)}
+.mcard.past .mt,.mcard.past.now .mt{color:var(--faint)}
+a.mcard.past:hover .mn{color:var(--fg)}
+.mcard.past .mg{background:var(--past-bg)}
+a.mcard.past .mg:hover{background:var(--past-bg-h)}
+.wev.past{background:color-mix(in srgb,var(--fg) 7%,var(--bg));box-shadow:none;color:var(--muted)}
+.wev.past:hover{background:color-mix(in srgb,var(--fg) 11%,var(--bg))}
+.wev.past b{color:var(--muted)}
+.wev.past span{color:var(--faint)}
+.ci.call.past{box-shadow:inset 3px 0 0 var(--faint),0 0 0 1px var(--cardb),0 1px 2px rgba(0,0,0,.05)}
+.ci.call.past span{color:var(--muted)}
+.ci.call.past i{color:var(--faint)}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
