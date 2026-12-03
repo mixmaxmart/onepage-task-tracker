@@ -225,7 +225,7 @@ a.chip:hover,a.chip:focus-visible,.detail a.chip:hover,.tdetail a.chip:hover{col
 /* v19: no visible drag handle; drag the row itself */
 .grip{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden;clip:rect(0 0 0 0);opacity:0!important}
 @media (hover:none),(max-width:520px){.task{grid-template-columns:20px minmax(0,1fr);padding-right:6px}}
-#open li.task .thead{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#open li.task .thead,#nowList li.task .thead{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .task.dragging{cursor:grabbing}
 /* v20: section headers: no hover fill, text turns white */
 details.sec>summary{margin-bottom:2px}
@@ -1497,6 +1497,59 @@ $("open").addEventListener("keydown",async e=>{
   await saveOrder(li);renderTasks();list.querySelector(`li[data-id="${CSS.escape(li.dataset.id)}"] .grip`)?.focus();
 });
 
+// Digest Today: перетаскивание внутри подгрупп типа, как во вкладке Tasks. Мышь: зажать и сдвинуть на 5px; палец: удержать ~0.4 с.
+// Задача встаёт между соседями того же срока (просроченные выше); просроченная, брошенная к задачам на сегодня, переносится на сегодня.
+async function saveTodayOrder(li){
+  const t=tasks.find(x=>x.id===li.dataset.id);if(!t||!db)return;
+  const tk=x=>TYPES.some(y=>y[0]===x?.type)?x.type:"",dk=x=>x.due&&x.due<today?x.due:today,ord=x=>x.order??500;
+  const sec=secType(li),tt=sec??tk(t);
+  let list=[...li.parentNode.querySelectorAll("li.task:not(.shadow)")].map(x=>x===li?t:tasks.find(y=>y.id===x.dataset.id)).filter(Boolean);
+  if(sec!=null)list=list.filter(x=>(x===t?tt:tk(x))===tt);
+  const i=list.indexOf(t),nb=list[i-1]||list[i+1];
+  const toToday=isOpenSt(t)&&dk(t)!==today&&!!nb&&dk(nb)===today,nd=toToday?today:dk(t);
+  const same=list.filter(x=>x===t||dk(x)===nd),j=same.indexOf(t),prev=same[j-1],next=same[j+1];
+  const o=prev&&next?(ord(prev)+ord(next))/2:prev?ord(prev)+1:next?ord(next)-1:ord(t);
+  const patch={order:o};t.order=o;
+  if(sec!=null&&tt!==tk(t)){patch.type=tt||null;t.type=tt||null}
+  if(toToday){patch.due=today;t.due=today}
+  try{await db.collection("tasks").doc(t.id).update(patch)}catch{$("tnote").textContent="Order wasn't saved. Try again."}
+}
+(()=>{const L=$("nowList");let st=null;
+  L.addEventListener("touchmove",e=>{if(st&&st.armed)e.preventDefault()},{passive:false});
+  L.addEventListener("pointerdown",e=>{
+    if(!db||e.button!==0)return;const h=e.target.closest(".thead");if(!h)return;const li=h.closest("li.task");if(!li||li.classList.contains("shadow"))return;
+    const touch=e.pointerType!=="mouse";if(!touch)e.preventDefault();
+    st={li,id:e.pointerId,x0:e.clientX,y0:e.clientY,armed:false,moved:false,touch};
+    if(touch)st.timer=setTimeout(()=>{if(st&&!st.armed){navigator.vibrate?.(10);arm()}},420);
+  });
+  function arm(){st.armed=true;dragging=true;st.li.classList.add("dragging");document.body.classList.add("dnd");try{st.li.setPointerCapture(st.id)}catch{}st.y=st.y??st.y0;requestAnimationFrame(tick)}
+  L.addEventListener("pointermove",e=>{if(!st||e.pointerId!==st.id)return;
+    const d=Math.hypot(e.clientX-st.x0,e.clientY-st.y0);
+    if(!st.armed){if(st.touch){if(d>8){clearTimeout(st.timer);st=null}return}if(d<5)return;arm()}
+    e.preventDefault();st.y=e.clientY;place();
+  });
+  function place(){if(!st||!st.armed)return;const li=st.li,y=st.y;
+    {const r=li.getBoundingClientRect();if(y>=r.top&&y<=r.bottom)return}
+    const cands=[...L.querySelectorAll("li.task:not(.dragging):not(.shadow)")];
+    let tgt=null,prev=null;for(const c of cands){const r=c.getBoundingClientRect();if(y<r.top+r.height/2){tgt=c;break}prev=c}
+    let before;
+    if(tgt){// между группами: выше середины заголовка — в конец верхней группы
+      let h=tgt.previousElementSibling,head=null;while(h&&!h.classList.contains("task")){if(h.classList.contains("tsub"))head=h;h=h.previousElementSibling}
+      before=head&&prev&&y<head.getBoundingClientRect().top+head.offsetHeight/2?head:tgt}
+    else if(prev)before=prev.nextElementSibling;else return;
+    if(before!==li&&li.nextElementSibling!==before){L.insertBefore(li,before);st.moved=true}
+  }
+  function tick(){if(!st||!st.armed)return;const y=st.y,h=innerHeight,z=Math.min(90,h*.15);let v=0;
+    if(y<z)v=-Math.ceil((z-y)/z*18);else if(y>h-z)v=Math.ceil((y-(h-z))/z*18);
+    if(v){const se=document.scrollingElement;const b=se.scrollTop;se.scrollTop+=v;if(se.scrollTop!==b)place()}
+    requestAnimationFrame(tick)}
+  const end=async e=>{if(!st||e.pointerId!==st.id)return;const s=st;st=null;clearTimeout(s.timer);if(!s.armed)return;
+    s.li.classList.remove("dragging");document.body.classList.remove("dnd");dragging=false;suppressUntil=Date.now()+150;
+    if(s.moved)await saveTodayOrder(s.li);else if(s.touch&&e.type==="pointerup")openMenu(s.li.dataset.id,s.x0,s.y0);
+    renderTasks()};
+  L.addEventListener("pointerup",end);L.addEventListener("pointercancel",end);
+})();
+
 let pendingRender=false;
 // закрытые сегодня остаются на месте с отметкой, в «Закрытые» уходят со следующего дня
 // отменённые сразу уходят в «Архив»
@@ -1962,7 +2015,7 @@ for(const L of [$("open"),$("doneList"),$("archList"),$("nowList"),$("groups"),$
   L.addEventListener("contextmenu",e=>{const li=e.target.closest("li.task");if(!li||e.target.closest("a"))return;e.preventDefault();
     let x=e.clientX,y=e.clientY;if(!x&&!y){const r=li.getBoundingClientRect();x=r.left+40;y=r.bottom}openMenu(li.dataset.id,x,y)});
   let lp=null;
-  L.addEventListener("pointerdown",e=>{if(L===$("open")||e.pointerType==="mouse"||!e.target.closest(".thead"))return;
+  L.addEventListener("pointerdown",e=>{if(L===$("open")||L===$("nowList")||e.pointerType==="mouse"||!e.target.closest(".thead"))return;
     const li=e.target.closest("li.task"),x0=e.clientX,y0=e.clientY;
     lp={x0,y0,timer:setTimeout(()=>{suppressClick=true;navigator.vibrate?.(10);openMenu(li.dataset.id,x0,y0);lp=null},480)}});
   L.addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x0,e.clientY-lp.y0)>8){clearTimeout(lp.timer);lp=null}});
