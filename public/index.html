@@ -843,9 +843,12 @@ details.daysec>summary .dtr{color:var(--muted)}details.daysec>summary .dtr.over{
   .shell .sidebtn,.shell.shidden .sidebtn{display:none}
   .sidex{visibility:hidden}
 }
-/* Доска: кнопка таймера в потоке под метаданными, а не поверх названия; по ховеру не появляется, чтобы карточка не прыгала */
-.bcards>li.task .tplay{position:static;width:max-content;margin:-2px 0 10px}
-.bcards>li.task.timable:not(.running):not(.tracked):hover .tplay{display:none}
+/* Max, 3 Dec: на карточке Board кнопка таймера видна сразу (не по наведению), иконка контрастная, отступ от краёв карточки 10px; заголовок обтекает плашку (невидимая копия .ghost) */
+.bcards>li.task .tplay{right:10px;top:10px}
+.bcards>li.task.timable .tplay{display:flex}
+.bcards>li.task .tplay:not(.on) .tico{color:var(--fg)}
+.bcards>li.task .tplay.ghost{position:static;float:right;visibility:hidden;height:18px;margin:0 2px 0 10px;pointer-events:none}
+.bcards>li.task.dragging .tplay,.bcards>li.task.overlay .tplay{display:none}
 /* Телефон: верхняя строка с кнопкой меню и таймером прилипает к верху, чтобы навигация не уезжала при прокрутке */
 @media (max-width:720px){
   .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
@@ -1224,6 +1227,7 @@ function logSession(t){if(!t||!t.timerAt||!db)return;const a=Date.parse(t.timerA
 const isOver=t=>!!t.estimate&&spentMin(t)>t.estimate;
 const clockHtml=t=>{const m=spentMin(t);return `<span>${clockF(m)}</span>${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}`};
 const spentHtml=t=>{const m=spentMin(t);if(!m)return "";const over=t.estimate&&m>t.estimate;return `<span class="spent" title="Tracked ${fmtSpent(m)}${t.estimate?" of "+fmtSpent(t.estimate)+" estimate":""}"><span${over?' class="over"':""}>${fmtSpent(m)}</span>${t.estimate?" / ":""}</span>`};
+const timerGhost=t=>timerBtn(t).replace(/^<button[^>]*?class="([^"]*)"[^>]*>/,'<span class="$1 ghost" aria-hidden="true">').replace(/<\/button>$/,"</span>");
 const timerBtn=t=>{const on=!!t.timerAt,idle=!on&&spentMin(t)>0;return `<button type="button" class="tplay${on?" on":""}${idle?" idle":""}${(on||idle)&&isOver(t)?" over":""}${on&&justStarted.id===t.id&&Date.now()-justStarted.at<400?" grow":""}" data-timer="${esc(t.id)}" aria-label="${on?"Stop":"Start"} timer: ${esc(t.title)}" title="${on?"Stop":"Start"} timer">${on?`<span class="tclock" data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:idle?`<span class="tclock"><span>${fmtSpent(spentMin(t))}</span>${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}</span>`:""}${tico(on?"stop":"play")}</button>`};
 function saveTimer(t,p){Object.assign(t,p);db.collection("tasks").doc(t.id).update(p).catch(()=>{$("tnote").textContent="Timer wasn't saved. Try again."})}
 let justStarted={id:"",at:0};
@@ -1258,7 +1262,7 @@ function taskRow(t,mode){const inP=mode==="proj",inB=mode==="board";
     ${closed?"":`<button class="grip" type="button" aria-label="Drag: ${esc(t.title)}" title="Drag"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="6" r="1"/><circle cx="6" cy="6" r="1"/><circle cx="2" cy="10" r="1"/><circle cx="6" cy="10" r="1"/></g></svg></button>`}
     <input type="checkbox" data-id="${esc(t.id)}" aria-label="Done: ${esc(t.title)}" ${!closed&&subs.length&&(nDone||s==="progress")?`class="sp" style="--p:${(nDone/subs.length*100).toFixed(1)}%"`:""} ${s==="done"?"checked":""} ${db?"":"disabled"}>
     <button class="thead" type="button" data-id="${esc(t.id)}" aria-expanded="${isOpen}">
-      <span class="title">${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inB?((t.project||t.due||t.estimate)?`<span class="bmeta">${[t.project?esc(t.project):"",t.due?`<span class="${late?"late":""}">${esc(fd(t.due))}</span>`:"",t.estimate?fmtEst(t.estimate):""].filter(Boolean).join(" · ")}</span>`:""):inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&closed?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (t.estimate||t.tracked?`<span class="est">${spentHtml(t)}${t.estimate?fmtEst(t.estimate):""}${r?" · ":""}</span>`:"")+r})()}</span>
+      <span class="title">${inB&&(!closed||t.timerAt)?timerGhost(t):""}${t.unread?`<span class="nd" role="img" aria-label="New"></span>`:""}${esc(t.title)}${inB?((t.project||t.due||t.estimate)?`<span class="bmeta">${[t.project?esc(t.project):"",t.due?`<span class="${late?"late":""}">${esc(fd(t.due))}</span>`:"",t.estimate?fmtEst(t.estimate):""].filter(Boolean).join(" · ")}</span>`:""):inP?(t.due?`<span class="tproj">${esc(fd(t.due))}</span>`:""):t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="right ${late?"late":""}">${(()=>{const r=!inP&&t.due&&closed?esc(closed?fd(t.due):new Date(t.due+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})):"";return (t.estimate||t.tracked?`<span class="est">${spentHtml(t)}${t.estimate?fmtEst(t.estimate):""}${r?" · ":""}</span>`:"")+r})()}</span>
     </button>
     ${!closed||t.timerAt?timerBtn(t):""}
     ${isOpen?`<div class="tdetail">
