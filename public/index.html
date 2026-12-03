@@ -928,14 +928,14 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 /* Тени задач: перенесены с этого дня, а время по ним в этот день было. Бледные, только для чтения. */
 .task.shadow{opacity:.5}
 .task.shadow:hover,.task.shadow.open{opacity:.8}
-.task.shadow .shchk{width:16px;height:16px;margin-top:10px;box-sizing:border-box;border:1.5px dashed var(--faint);border-radius:50%}
+.task.shadow .shchk{width:16px;height:16px;margin-top:10px;display:grid;place-items:center;color:var(--muted)}
 .task.shadow .title{color:var(--muted)}
 .task.shadow .right .est{color:var(--muted)}
-@media (hover:none),(max-width:520px){.task.shadow .shchk{width:20px;height:20px;margin-top:11px}}
+@media (hover:none),(max-width:520px){.task.shadow .shchk{width:20px;height:20px;margin-top:11px}.task.shadow .shchk svg{width:18px;height:18px}}
 @media (max-width:520px){.task.shadow .thead{grid-template-columns:minmax(0,1fr) auto}.task.shadow .right{display:block}}
 .ci.sh{opacity:.5;background:none;box-shadow:0 0 0 1px var(--cardb);color:var(--muted)}
 .ci.sh>span{font-weight:400}
-.ci.sh .cc{flex:none;width:11px;height:11px;box-sizing:border-box;border-radius:50%;border:1.4px dashed var(--faint)}
+.ci.sh .cc{flex:none;width:12px;height:12px;color:var(--muted)}
 /* Время по дням внутри задачи */
 .tbd{display:flex;flex-direction:column;gap:6px;max-width:320px}
 .tbdh{font-size:13px;color:var(--faint)}
@@ -1231,6 +1231,8 @@ function typedRows(ts,mi){const hasM=mi&&mi.n>0;if(!hasM&&!ts.some(t=>t.type))re
   return groups.map(([k,l,g])=>{const wm=hasM&&k==="call";const m=g.filter(isOpenSt).reduce((n,t)=>n+(t.estimate||0),0)+(wm?mi.m:0),n=g.length+(wm?mi.n:0);return `<li class="tsub" data-type="${k}">${l} · ${n}${m?` · ~${fmtEst(m)}`:""}</li>`+(wm?`<li class="mli">${mi.html}</li>`:"")+g.map(taskRow).join("")}).join("")}
 // ---------- трекер времени: tracked — накопленные минуты, timerAt — старт идущего таймера; один таймер на всё ----------
 const TICO={"play": "<path d=\"M15.1,7.478L5.608,2.222c-.553-.306-1.206-.297-1.749,.023-.538,.317-.859,.877-.859,1.499V14.256c0,.622,.321,1.182,.859,1.499,.279,.164,.586,.247,.895,.247,.293,0,.586-.075,.854-.223l9.491-5.256c.556-.307,.901-.891,.901-1.522s-.345-1.215-.9-1.522Z\" fill=\"currentColor\"></path>", "stop": "<rect x=\"2\" y=\"2\" width=\"14\" height=\"14\" rx=\"2.75\" ry=\"2.75\" fill=\"currentColor\"></rect>", "watch": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M2 10C2 6.134 5.13377 3 9 3C12.8662 3 16 6.134 16 10C16 13.866 12.8662 17 9 17C5.13377 17 2 13.866 2 10Z\" fill=\"currentColor\" fill-opacity=\"0.4\" data-color=\"color-2\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M6.1717 7.17167C6.46459 6.87877 6.93946 6.87877 7.23236 7.17166L9.53036 9.46966C9.82325 9.76255 9.82325 10.2374 9.53036 10.5303C9.23746 10.8232 8.76259 10.8232 8.4697 10.5303L6.1717 8.23233C5.8788 7.93943 5.8788 7.46456 6.1717 7.17167Z\" fill=\"currentColor\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M13.7197 2.21967C14.0126 1.92678 14.4874 1.92678 14.7803 2.21967L16.7803 4.21967C17.0732 4.51256 17.0732 4.98744 16.7803 5.28033C16.4874 5.57322 16.0126 5.57322 15.7197 5.28033L13.7197 3.28033C13.4268 2.98744 13.4268 2.51256 13.7197 2.21967Z\" fill=\"currentColor\"></path> <path d=\"M6.75 0.5C6.33579 0.5 6 0.835786 6 1.25C6 1.66421 6.33579 2 6.75 2H8.25V3.0397C8.4964 3.01346 8.74663 3 9 3C9.25337 3 9.5036 3.01346 9.75 3.0397V2H11.25C11.6642 2 12 1.66421 12 1.25C12 0.835786 11.6642 0.5 11.25 0.5H6.75Z\" fill=\"currentColor\"></path>"};
+// Перенесённая задача (тень): Nucleo UI calendar-check-out glyph-duo 18
+const MOVED=`<svg class="mico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="m9,14.75c0-1.2407,1.0098-2.25,2.25-2.25h.2637c-.0088-.0825-.0137-.166-.0137-.25,0-.6011.2344-1.166.6592-1.5908.4248-.4253.9902-.6592,1.5908-.6592s1.166.2339,1.5908.6592l1.1592,1.1592v-6.3184H1.5v8.25c0,1.5186,1.2307,2.75,2.75,2.75h5.6035c-.5159-.4126-.8535-1.0396-.8535-1.75Z" fill="currentColor" fill-rule="evenodd" opacity=".4"></path><path d="m6.5,1.25c0-.4142-.3358-.75-.75-.75s-.75.3358-.75.75v1.25h-.75c-1.5192,0-2.75,1.2308-2.75,2.75v1.25h15v-1.25c0-1.5192-1.2308-2.75-2.75-2.75h-.75v-1.25c0-.4142-.3358-.75-.75-.75s-.75.3358-.75.75v1.25h-5v-1.25Z" fill-rule="evenodd" fill="currentColor"></path><path d="m16.7803,14.2197l-2.5-2.5c-.293-.293-.7676-.293-1.0605,0s-.293.7676,0,1.0605l1.2197,1.2197h-3.1895c-.4141,0-.75.3359-.75.75s.3359.75.75.75h3.1895l-1.2197,1.2197c-.293.293-.293.7676,0,1.0605.1465.1465.3379.2197.5303.2197s.3838-.0732.5303-.2197l2.5-2.5c.293-.293.293-.7676,0-1.0605Z" fill="currentColor"></path></svg>`;
 const tico=k=>`<svg class="tico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${TICO[k]}</svg>`;
 const spentMin=(t,at=Date.now())=>(t.tracked||0)+(t.timerAt?Math.max(0,(at-Date.parse(t.timerAt))/60000):0);
 const clockF=m=>{const s=Math.floor(m*60),h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60,p=n=>String(n).padStart(2,"0");return h?`${h}:${p(mm)}:${p(ss)}`:`${mm}:${p(ss)}`};
@@ -1267,7 +1269,7 @@ function timeByDay(t,cur){const {days,earlier}=daySpent(t),n=days.length+(earlie
 const whereNow=(t,k)=>{const s=st(t);if(s==="done"){const d=t.doneAt?iso(new Date(t.doneAt)):"";return d&&d!==k?"closed "+dayName(d).replace(/^T/,"t").replace(/^Y/,"y"):"closed"}if(s==="canceled")return "canceled";if(t.inbox)return "moved to Inbox";if(!t.due)return "moved to No date";return "moved to "+(t.due===today?"today":t.due===tomorrow?"tomorrow":dayName(t.due))};
 // Тень: бледная строка только для чтения (без чекбокса, таймера, меню и перетаскивания); по клику — время по дням.
 function shadowRow(t,k){const key="sh:"+k+":"+t.id,op=openTasks.has(key),m=minOn(t,k),w=whereNow(t,k);
-  return `<li class="task shadow${op?" open":""}"><span class="shchk" aria-hidden="true"></span><button class="thead" type="button" data-id="${esc(key)}" aria-expanded="${op}" title="${esc(fmtSpent(m)+" tracked on this day, "+w)}"><span class="title">${esc(t.title)}<span class="tproj">${esc(w)}</span></span><span class="right"><span class="est">${fmtSpent(m)}</span></span></button>${op?`<div class="tdetail">${timeByDay(t,k)}</div>`:""}</li>`}
+  return `<li class="task shadow${op?" open":""}"><span class="shchk" aria-hidden="true">${MOVED}</span><button class="thead" type="button" data-id="${esc(key)}" aria-expanded="${op}" title="${esc(fmtSpent(m)+" tracked on this day, "+w)}"><span class="title">${esc(t.title)}<span class="tproj">${esc(w)}</span></span><span class="right"><span class="est">${fmtSpent(m)}</span></span></button>${op?`<div class="tdetail">${timeByDay(t,k)}</div>`:""}</li>`}
 const shadowRows=(ts,k)=>ts.length?`<li class="tsub">Moved · ${ts.length} · ${fmtSpent(groupTracked([],Date.now(),ts,k))}</li>`+ts.map(t=>shadowRow(t,k)).join(""):"";
 // Журнал сессий: каждый стоп пишет time/<id> — для статистики по дням и поправок к оценкам.
 function logSession(t){if(!t||!t.timerAt||!db)return;const a=Date.parse(t.timerAt),b=Date.now(),m=sessionMin(t.timerAt,b);if(!m)return;const d=new Date(a);
@@ -1477,7 +1479,7 @@ function renderCalendar(){const G=$("calGrid");if(!G)return;
   for(const k in tBy)tBy[k].sort(calTaskSort);
   // тени: задачу перенесли с этого дня, а время по ней в этот день было
   const vis=tasks.filter(t=>st(t)!=="removed"),shBy=k=>shadowsOn(k,vis,new Set((tBy[k]||[]).map(t=>t.id)));
-  const shChip=t=>`<span class="ci sh" title="${esc(t.title)}"><b class="cc"></b><span>${esc(t.title)}</span></span>`;
+  const shChip=t=>`<span class="ci sh" title="${esc(t.title)}">${MOVED.replace('class="mico" width="16" height="16"','class="cc" width="12" height="12"')}<span>${esc(t.title)}</span></span>`;
   const nowT=Date.now();
   const callLink=c=>{const past=+new Date(c.end)<=nowT;return past&&c.g?c.g:(c.url||c.g)};
   const taskChip=(t,k)=>{const s=st(t),late=isOpenSt(t)&&k<today;return `<span class="ci ct${s==="done"?" done":""}${s==="progress"?" prog":""}${late?" late":""}" data-id="${esc(t.id)}" title="${esc(t.title)}"><b class="cc"></b><span>${esc(t.title)}</span></span>`};
