@@ -925,6 +925,24 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .tpill.idle .tps{color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent)}
 .tpill.idle .tps:hover{background:color-mix(in srgb,var(--fg) 16%,transparent)}
 .top .tpill .tps{margin:0 4px 0 0}
+/* Тени задач: перенесены с этого дня, а время по ним в этот день было. Бледные, только для чтения. */
+.task.shadow{opacity:.5}
+.task.shadow:hover,.task.shadow.open{opacity:.8}
+.task.shadow .shchk{width:16px;height:16px;margin-top:10px;box-sizing:border-box;border:1.5px dashed var(--faint);border-radius:50%}
+.task.shadow .title{color:var(--muted)}
+.task.shadow .right .est{color:var(--muted)}
+@media (hover:none),(max-width:520px){.task.shadow .shchk{width:20px;height:20px;margin-top:11px}}
+@media (max-width:520px){.task.shadow .thead{grid-template-columns:minmax(0,1fr) auto}.task.shadow .right{display:block}}
+.ci.sh{opacity:.5;background:none;box-shadow:0 0 0 1px var(--cardb);color:var(--muted)}
+.ci.sh>span{font-weight:400}
+.ci.sh .cc{flex:none;width:11px;height:11px;box-sizing:border-box;border-radius:50%;border:1.4px dashed var(--faint)}
+/* Время по дням внутри задачи */
+.tbd{display:flex;flex-direction:column;gap:6px;max-width:320px}
+.tbdh{font-size:13px;color:var(--faint)}
+.tbd ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.tbd li{display:flex;justify-content:space-between;gap:16px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tbd li.cur{color:var(--fg)}
+.tbd li.tot{color:var(--fg);border-top:1px solid var(--line);padding-top:4px;margin-top:2px}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -1222,10 +1240,35 @@ const sessionMin=(timerAt,at=Date.now())=>{const m=(at-Date.parse(timerAt))/6000
 const stopPatch=t=>({tracked:Math.round(((t.tracked||0)+sessionMin(t.timerAt))*100)/100,timerAt:null,pausedAt:new Date().toISOString()});
 // Сумма по задачам с учётом параллельных таймеров: пересечения по времени считаются один раз (журнал time + идущие таймеры).
 let timeLog=[];
-function groupTracked(ts,at=Date.now()){const ids=new Set(ts.map(t=>t.id)),logged={},iv=[];
-  for(const x of timeLog){if(!ids.has(x.taskId)||!x.start)continue;const a=Date.parse(x.start),m=x.minutes||0;logged[x.taskId]=(logged[x.taskId]||0)+m;iv.push([a,x.end?Date.parse(x.end):a+m*60000])}
+// Сброс времени (resetAt): сессии до него не считаются. shadows/day — тени дня: их время берётся только за этот день.
+const afterReset=(x,r)=>!r||(x.start||"")>=r;
+function groupTracked(ts,at=Date.now(),shadows=[],day=""){const ids=new Set(ts.map(t=>t.id)),sh=new Set(shadows.map(t=>t.id)),rs=new Map([...ts,...shadows].map(t=>[t.id,t.resetAt])),logged={},iv=[];
+  for(const x of timeLog){if(!x.start||!(ids.has(x.taskId)||(sh.has(x.taskId)&&x.date===day))||!afterReset(x,rs.get(x.taskId)))continue;const a=Date.parse(x.start),m=x.minutes||0;logged[x.taskId]=(logged[x.taskId]||0)+m;iv.push([a,x.end?Date.parse(x.end):a+m*60000])}
   let extra=0;for(const t of ts){extra+=Math.max(0,(t.tracked||0)-(logged[t.id]||0));if(t.timerAt)iv.push([Date.parse(t.timerAt),at])}
+  for(const t of shadows)if(!ids.has(t.id)&&t.timerAt&&iso(new Date(t.timerAt))===day)iv.push([Date.parse(t.timerAt),at]);
   iv.sort((a,b)=>a[0]-b[0]);let sum=0,cs=-Infinity,ce=-Infinity;for(const [a,b] of iv){if(a>ce){if(ce>cs)sum+=ce-cs;cs=a;ce=b}else if(b>ce)ce=b}if(ce>cs)sum+=ce-cs;return sum/60000+extra}
+// Время задачи по дням (дата начала сессии) с идущим таймером; earlier — время, затреканное до журнала.
+function daySpent(t,at=Date.now()){const by={};let logged=0;
+  for(const x of timeLog)if(x.taskId===t.id&&x.start&&afterReset(x,t.resetAt)){by[x.date]=(by[x.date]||0)+(x.minutes||0);logged+=x.minutes||0}
+  if(t.timerAt){const d=iso(new Date(t.timerAt));by[d]=(by[d]||0)+Math.max(0,(at-Date.parse(t.timerAt))/60000)}
+  const earlier=Math.max(0,(t.tracked||0)-logged);
+  return {days:Object.entries(by).filter(e=>e[1]>0).sort((a,b)=>a[0]<b[0]?-1:1),earlier:earlier>=.5?earlier:0,total:spentMin(t,at)}}
+const minOn=(t,k)=>(daySpent(t).days.find(d=>d[0]===k)||[0,0])[1];
+// Тени дня k: у задачи в этот день было время, но в списке дня её нет (перенесли на другой день). Открытые просроченные — не тени.
+function shadowsOn(k,ts,shown){if(!k||k>today)return [];const ids=new Set();
+  for(const x of timeLog)if(x.date===k&&x.taskId)ids.add(x.taskId);
+  for(const t of ts)if(t.timerAt&&iso(new Date(t.timerAt))===k)ids.add(t.id);
+  return ts.filter(t=>{if(!ids.has(t.id)||shown.has(t.id))return false;const s=st(t);if(s==="removed")return false;if(isOpenSt(t)&&t.due&&t.due<k)return false;return minOn(t,k)>0})}
+const dayName=k=>k===today?"Today":k===addD(today,-1)?"Yesterday":new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+// итог — сумма показанных (округлённых до минуты) строк, чтобы цифры сходились
+const rmin=m=>m<=0?0:Math.max(1,Math.round(m));
+function timeByDay(t,cur){const {days,earlier}=daySpent(t),n=days.length+(earlier?1:0);if(!n)return "";const rsum=days.reduce((a,d)=>a+rmin(d[1]),rmin(earlier));
+  return `<div class="tbd"><div class="tbdh">Time by day</div><ul>${earlier?`<li><span>Earlier</span><span>${fmtSpent(earlier)}</span></li>`:""}${days.map(([d,m])=>`<li${d===cur?' class="cur"':""}><span>${dayName(d)}</span><span>${fmtSpent(m)}</span></li>`).join("")}${n>1?`<li class="tot"><span>Total</span><span>${fmtSpent(rsum)}</span></li>`:""}</ul></div>`}
+const whereNow=(t,k)=>{const s=st(t);if(s==="done"){const d=t.doneAt?iso(new Date(t.doneAt)):"";return d&&d!==k?"closed "+dayName(d).replace(/^T/,"t").replace(/^Y/,"y"):"closed"}if(s==="canceled")return "canceled";if(t.inbox)return "moved to Inbox";if(!t.due)return "moved to No date";return "moved to "+(t.due===today?"today":t.due===tomorrow?"tomorrow":dayName(t.due))};
+// Тень: бледная строка только для чтения (без чекбокса, таймера, меню и перетаскивания); по клику — время по дням.
+function shadowRow(t,k){const key="sh:"+k+":"+t.id,op=openTasks.has(key),m=minOn(t,k),w=whereNow(t,k);
+  return `<li class="task shadow${op?" open":""}"><span class="shchk" aria-hidden="true"></span><button class="thead" type="button" data-id="${esc(key)}" aria-expanded="${op}" title="${esc(fmtSpent(m)+" tracked on this day, "+w)}"><span class="title">${esc(t.title)}<span class="tproj">${esc(w)}</span></span><span class="right"><span class="est">${fmtSpent(m)}</span></span></button>${op?`<div class="tdetail">${timeByDay(t,k)}</div>`:""}</li>`}
+const shadowRows=(ts,k)=>ts.length?`<li class="tsub">Moved · ${ts.length} · ${fmtSpent(groupTracked([],Date.now(),ts,k))}</li>`+ts.map(t=>shadowRow(t,k)).join(""):"";
 // Журнал сессий: каждый стоп пишет time/<id> — для статистики по дням и поправок к оценкам.
 function logSession(t){if(!t||!t.timerAt||!db)return;const a=Date.parse(t.timerAt),b=Date.now(),m=sessionMin(t.timerAt,b);if(!m)return;const d=new Date(a);
   const id=d.toISOString().replace(/\D/g,"").slice(0,14)+"-"+String(t.id).replace(/[^\w-]/g,"").slice(0,24);
@@ -1275,6 +1318,7 @@ function taskRow(t,mode){const inP=mode==="proj",inB=mode==="board";
       ${subs.length?`<ul class="subs">${subs.map((x,j)=>`<li class="${x.done?"sdone":""}"><label><input type="checkbox" class="sub" data-tid="${esc(t.id)}" data-sub="${j}" ${x.done?"checked":""} ${db?"":"disabled"}><span>${esc(x.title)}</span></label></li>`).join("")}</ul>`:""}
       ${links.length?`<div class="chips">${links.map(linkChip).join("")}</div>`:""}
       <p>${t.description||t.source?`${esc(t.description||"")}${t.source?`<span class="tsrc">${t.description?" · ":""}${esc(t.source)}</span>`:""}`:`<span class="s" style="color:var(--faint)">No context yet.</span>`}</p>
+      ${timeByDay(t)}
     </div>`:""}
   </li>`;
 }
@@ -1282,6 +1326,8 @@ document.addEventListener("click",e=>{const b=e.target.closest(".ttype button[da
   const cur=TYPES.some(x=>x[0]===t.type)?t.type:"";if(cur===k)return;t.type=k||null;renderTasks();renderProjects();
   db.collection("tasks").doc(id).update({type:k||null}).catch(()=>{$("tnote").textContent="Couldn't save. Reload the page and try again."})});
 let suppressClick=false,suppressUntil=0;
+// тени только для чтения: ни перетаскивания, ни меню, ни долгого нажатия
+for(const ev of ["pointerdown","contextmenu"])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest("li.shadow")){e.stopPropagation();if(ev==="contextmenu")e.preventDefault()}},true);
 function toggleTask(e){const b=e.target.closest("button.thead");if(!b)return;if(suppressClick||Date.now()<suppressUntil){suppressClick=false;return}const id=b.dataset.id;if(!openTasks.has(id)){const t=tasks.find(x=>x.id===id);if(t&&t.unread&&db){t.unread=false;db.collection("tasks").doc(id).update({unread:false}).catch(()=>{})}}openTasks.has(id)?openTasks.delete(id):openTasks.add(id);renderTasks()}
 $("open").addEventListener("click",toggleTask);$("nowList").addEventListener("click",toggleTask);$("groups").addEventListener("click",toggleTask);$("toTasks").addEventListener("click",()=>go("tasks"));$("doneList").addEventListener("click",toggleTask);$("archList").addEventListener("click",toggleTask);
 
@@ -1291,7 +1337,7 @@ const secType=li=>{let p=li.previousElementSibling;while(p&&!p.classList.contain
 async function saveOrder(li){
   const tk=x=>{const ty=tasks.find(t=>t.id===x.dataset.id)?.type;return TYPES.some(y=>y[0]===ty)?ty:""};
   const sec=secType(li),nt=sec!=null&&sec!==tk(li)?sec:null,tt=nt??tk(li);
-  let lis=[...li.parentNode.querySelectorAll("li.task")];if(li.parentNode.querySelector("li.tsub"))lis=lis.filter(x=>(x===li?tt:tk(x))===tt);const i=lis.indexOf(li);
+  let lis=[...li.parentNode.querySelectorAll("li.task:not(.shadow)")];if(li.parentNode.querySelector("li.tsub"))lis=lis.filter(x=>(x===li?tt:tk(x))===tt);const i=lis.indexOf(li);
   const ord=el=>tasks.find(t=>t.id===el.dataset.id)?.order??500;
   const prev=lis[i-1],next=lis[i+1];
   let o=prev&&next?(ord(prev)+ord(next))/2:prev?ord(prev)+1:next?ord(next)-1:0;
@@ -1319,7 +1365,7 @@ async function saveOrder(li){
   });
   function place(){if(!st||!st.armed)return;const li=st.li,y=st.y;
     {const r=li.getBoundingClientRect();if(y>=r.top&&y<=r.bottom)return}
-    const cands=[...L.querySelectorAll("li.task:not(.dragging),li.ph")].filter(x=>x.offsetParent&&!x.closest("details:not([open])"));
+    const cands=[...L.querySelectorAll("li.task:not(.dragging):not(.shadow),li.ph")].filter(x=>x.offsetParent&&!x.closest("details:not([open])"));
     let tgt=null,prev=null;for(const c of cands){const r=c.getBoundingClientRect();if(y<r.top+r.height/2){tgt=c;break}prev=c}
     let ul,before;
     if(tgt){const det=tgt.closest("details");if(prev&&prev.parentNode!==tgt.parentNode&&y<det.getBoundingClientRect().top){ul=prev.parentNode;before=ul.querySelector("li.ph")}else{ul=tgt.parentNode;before=tgt}}
@@ -1375,6 +1421,9 @@ function renderTasks(){if(dragging){pendingRender=true;return}pendingRender=fals
   const mDay=m=>iso(new Date(m.start));
   for(const m of meetings){const k=mDay(m);if(k>tomorrow)keys.add(k)}
   if(prevClosed.length)keys.add(pd);
+  // тени: задачи, перенесённые с дня, где по ним было время; секция предыдущего рабочего дня появляется и ради них
+  const shOf=(k,ts)=>!k||k==="inbox"||k==="late"||k==="week"?[]:shadowsOn(k,vis,new Set(ts.map(t=>t.id)));
+  if(!keys.has(pd)&&shOf(pd,[]).length)keys.add(pd);
   const sk=k=>k==="week"?weekEnd+"~":k==="late"?"0":k;
   const groups=[...keys].sort((a,b)=>sk(a)<sk(b)?-1:1).map(k=>[k,k==="week"?open.filter(t=>inWeek(t.due)):k==="late"?open.filter(t=>isLate(t.due)).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:(a.order??500)-(b.order??500)):k===pd?[...prevClosed,...open.filter(t=>t.due===k)]:open.filter(t=>t.due===k)]);groups.unshift(["",open.filter(t=>!t.due)]);if(inbox.length)groups.unshift(["inbox",inbox]);
   const wd=k=>{const d=new Date(k+"T12:00:00");return d.toLocaleDateString("en-US",{weekday:"long"})+", "+d.toLocaleDateString("en-US",{day:"numeric",month:"long"})};
@@ -1393,7 +1442,7 @@ function renderTasks(){if(dragging){pendingRender=true;return}pendingRender=fals
       const day=k==="week"?a.toLocaleDateString("en-US",{weekday:"short"})+" ":"";const gUrl=past?granolaFor(m):"",lnk=gUrl||m.url,tag=lnk?"a":"div",href=lnk?` href="${esc(lnk)}" target="_blank" rel="noopener"`:"";
       const pr=live?Math.min(100,Math.max(0,(nowT-a)/Math.max(1,b-a)*100)):0;
       return `<${tag} class="mcard${live?" now":""}${past?" past":""}${gUrl?" notes":""}"${href}>${live?`<span class="mprog" aria-hidden="true" style="width:${pr.toFixed(1)}%"></span>`:""}<span class="mt">${day?`<span class="md">${day.trim()}</span>`:""}${hm(a)+"–"+hm(b)}</span><span class="mn">${esc(m.title)}</span>${m.rsvp==="needsAction"&&!past?`<span class="mq">no reply</span>`:""}${live?`<span class="mlive">Now</span>`:""}${!past&&b>a?`<span class="mdur${live?" mel":""}">${live?fmtEst(Math.max(1,Math.floor((nowT-a)/60000)))+" / ":""}${fmtEst(Math.round((b-a)/60000))}</span>`:""}${gUrl?`<span class="mg"><img src="/icons/granola.png" alt="">Granola</span>`:""}</${tag}>`}).join("")}</div>`};
-  $("open").innerHTML=groups.map(([k,ts])=>{const mi=meetInfo(k);return `<details class="sec daysec${!ts.length&&!mi.n?" esec":""}" data-k="${k||"none"}" ${(prev[k||"none"]??secUI("t:"+(k||"none")))===false?"":"open"}><summary><span class="dlab">${label(k)}${cnt(k,ts)}</span>${(()=>{const m=ts.filter(isOpenSt).reduce((n,t)=>n+(t.estimate||0),0)+mi.m,tr=groupTracked(ts);return m||tr?`<span class="esum dsum">${tr?`<span class="dtr${m&&tr>m?" over":""}">${fmtSpent(tr)}</span>`:""}${tr&&m?" / ":""}${m?"~"+fmtEst(m):""}</span>`:""})()}</summary><div class="tframe"><ul class="rows tlist" data-due="${k}">${typedRows(ts,mi)}<li class="ph">${k==="inbox"?"Nothing new. New tasks from calls land here":k==="week"?"Drop here to plan for this week":k==="late"?"Nothing overdue":k?"Drop here to schedule for this day":"No date"}</li></ul></div></details>`}).join("");
+  $("open").innerHTML=groups.map(([k,ts])=>{const mi=meetInfo(k),sh=shOf(k,ts);return `<details class="sec daysec${!ts.length&&!mi.n&&!sh.length?" esec":""}" data-k="${k||"none"}" ${(prev[k||"none"]??secUI("t:"+(k||"none")))===false?"":"open"}><summary><span class="dlab">${label(k)}${cnt(k,ts)}</span>${(()=>{const m=ts.filter(isOpenSt).reduce((n,t)=>n+(t.estimate||0),0)+mi.m,tr=groupTracked(ts,Date.now(),sh,k);return m||tr?`<span class="esum dsum">${tr?`<span class="dtr${m&&tr>m?" over":""}">${fmtSpent(tr)}</span>`:""}${tr&&m?" / ":""}${m?"~"+fmtEst(m):""}</span>`:""})()}</summary><div class="tframe"><ul class="rows tlist" data-due="${k}">${typedRows(ts,mi)}${shadowRows(sh,k)}<li class="ph">${k==="inbox"?"Nothing new. New tasks from calls land here":k==="week"?"Drop here to plan for this week":k==="late"?"Nothing overdue":k?"Drop here to schedule for this day":"No date"}</li></ul></div></details>`}).join("");
   $("doneList").innerHTML=done.map(taskRow).join("");
   if(projects.length)renderProjects();
   {// Today: все незакрытые задачи с просрочкой и на сегодня, в том же порядке, что во вкладке «Задачи».
@@ -1402,7 +1451,8 @@ function renderTasks(){if(dragging){pendingRender=true;return}pendingRender=fals
    const doneToday=t=>st(t)==="done"&&t.doneAt&&iso(new Date(t.doneAt))===today,dk=t=>t.due&&t.due<today?t.due:today;
    const pick=open.filter(t=>(isOpenSt(t)&&t.due&&t.due<=today)||doneToday(t)).sort((a,b)=>(dk(a)<dk(b)?-1:dk(a)>dk(b)?1:(a.order??500)-(b.order??500)));
    const mi=meetInfo(today),pickOpen=pick.filter(isOpenSt).length;
-   $("nowList").innerHTML=pick.length||mi.n?typedRows(pick,mi):`<li class="empty">Nothing for today.</li>`;$("nowSec").hidden=false;
+   const pickSh=shadowsOn(today,vis,new Set(pick.map(t=>t.id)));
+   $("nowList").innerHTML=pick.length||mi.n||pickSh.length?typedRows(pick,mi)+shadowRows(pickSh,today):`<li class="empty">Nothing for today.</li>`;$("nowSec").hidden=false;
    $("toTasks").textContent=open.filter(isOpenSt).length>pickOpen?`All tasks · ${open.filter(isOpenSt).length}`:"All tasks";}
   $("doneSec").hidden=!done.length;
   renderFeed();renderCalendar();renderBoard();
@@ -1425,6 +1475,9 @@ function renderCalendar(){const G=$("calGrid");if(!G)return;
   const cBy={},tBy={};for(const c of calCalls()){const k=iso(new Date(c.start));(cBy[k]||(cBy[k]=[])).push(c)}
   for(const t of tasks){const k=calTaskDay(t);if(k)(tBy[k]||(tBy[k]=[])).push(t)}
   for(const k in tBy)tBy[k].sort(calTaskSort);
+  // тени: задачу перенесли с этого дня, а время по ней в этот день было
+  const vis=tasks.filter(t=>st(t)!=="removed"),shBy=k=>shadowsOn(k,vis,new Set((tBy[k]||[]).map(t=>t.id)));
+  const shChip=t=>`<span class="ci sh" title="${esc(t.title)}"><b class="cc"></b><span>${esc(t.title)}</span></span>`;
   const nowT=Date.now();
   const callLink=c=>{const past=+new Date(c.end)<=nowT;return past&&c.g?c.g:(c.url||c.g)};
   const taskChip=(t,k)=>{const s=st(t),late=isOpenSt(t)&&k<today;return `<span class="ci ct${s==="done"?" done":""}${s==="progress"?" prog":""}${late?" late":""}" data-id="${esc(t.id)}" title="${esc(t.title)}"><b class="cc"></b><span>${esc(t.title)}</span></span>`};
@@ -1438,7 +1491,7 @@ function renderCalendar(){const G=$("calGrid");if(!G)return;
     const H=48,MAXA=3;
     let h=`<div class="wk" style="--n:${n};--hh:${H}px">`;
     h+=`<div class="wrow whead"><div class="wg"></div>${days.map(k=>{const d=new Date(k+"T12:00:00");return `<div class="wd${k===today?" today":""}${k===calSel?" sel":""}" data-day="${k}" role="button" tabindex="0"><span>${d.toLocaleDateString("en-US",{weekday:"short"})}</span><b>${d.getDate()}</b></div>`}).join("")}</div>`;
-    h+=`<div class="wrow wall"><div class="wg">Tasks</div>${days.map(k=>{const ts=tBy[k]||[],sh=ts.length>MAXA?ts.slice(0,MAXA-1):ts;return `<div class="wa cday${k===calSel?" sel":""}" data-day="${k}">${sh.map(t=>taskChip(t,k)).join("")}${ts.length>MAXA?`<span class="cmore">${ts.length-MAXA+1} more</span>`:""}</div>`}).join("")}</div>`;
+    h+=`<div class="wrow wall"><div class="wg">Tasks</div>${days.map(k=>{const all=[...(tBy[k]||[]).map(t=>taskChip(t,k)),...shBy(k).map(shChip)],sh=all.length>MAXA?all.slice(0,MAXA-1):all;return `<div class="wa cday${k===calSel?" sel":""}" data-day="${k}">${sh.join("")}${all.length>MAXA?`<span class="cmore">${all.length-MAXA+1} more</span>`:""}</div>`}).join("")}</div>`;
     h+=`<div class="wrow wbody" style="height:${(h1-h0)*H}px"><div class="wg whours">${[...Array(h1-h0)].map((_,i)=>i?`<span style="top:${i*H}px">${String(h0+i).padStart(2,"0")}:00</span>`:"").join("")}</div>`;
     h+=days.map(k=>{const cs=(cBy[k]||[]).map(c=>({c,s:mins(new Date(c.start)),e:Math.max(mins(new Date(c.start))+15,mins(new Date(c.end))||1440)})).sort((x,y)=>x.s-y.s||y.e-x.e);
       // раскладка пересекающихся созвонов по дорожкам
@@ -1455,7 +1508,7 @@ function renderCalendar(){const G=$("calGrid");if(!G)return;
     $("calMonth").textContent=first.toLocaleDateString("en-US",{month:"long",year:"numeric"});
     const MAX=4;let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="cwd" role="columnheader">${d}</div>`).join("");
     for(let k=start;k<=end;k=addD(k,1)){const cs=cBy[k]||[],ts=tBy[k]||[],d=new Date(k+"T12:00:00"),dw=(d.getDay()+6)%7;
-      const items=[...cs.map(c=>{const lnk=callLink(c);return `<span class="ci call${+new Date(c.end)<=nowT?" past":""}"><i>${hm24(new Date(c.start))}</i><span>${esc(c.title)}</span></span>`}),...ts.map(t=>taskChip(t,k))];
+      const items=[...cs.map(c=>{const lnk=callLink(c);return `<span class="ci call${+new Date(c.end)<=nowT?" past":""}"><i>${hm24(new Date(c.start))}</i><span>${esc(c.title)}</span></span>`}),...ts.map(t=>taskChip(t,k)),...shBy(k).map(shChip)];
       const shown=items.length>MAX?items.slice(0,MAX-1):items;
       const dots=[...cs.map(()=>"c"),...ts.map(t=>isOpenSt(t)?(k<today?"l":"t"):"d")].slice(0,4).map(c=>`<i class="${c}"></i>`).join("");
       const lbl=d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})+(cs.length?`, ${cs.length} call${cs.length>1?"s":""}`:"")+(ts.length?`, ${ts.length} task${ts.length>1?"s":""}`:"");
@@ -1463,7 +1516,7 @@ function renderCalendar(){const G=$("calGrid");if(!G)return;
     G.innerHTML=h;
   }
   // список выбранного дня
-  const k=calSel,cs=cBy[k]||[],ts=tBy[k]||[],d=new Date(k+"T12:00:00");
+  const k=calSel,cs=cBy[k]||[],ts=tBy[k]||[],d=new Date(k+"T12:00:00"),sts=shBy(k);
   const wd=d.toLocaleDateString("en-US",{weekday:"long"})+", "+d.toLocaleDateString("en-US",{month:"long",day:"numeric"});
   const head=k===today?"Today, "+wd:k===tomorrow?"Tomorrow, "+wd:k===addD(today,-1)?"Yesterday, "+wd:wd;
   const open=ts.filter(isOpenSt),mins=open.reduce((n,t)=>n+(t.estimate||0),0)+cs.reduce((n,c)=>n+Math.max(0,(new Date(c.end)-new Date(c.start))/60000),0);
@@ -1471,7 +1524,7 @@ function renderCalendar(){const G=$("calGrid");if(!G)return;
   const cards=cs.map(c=>{const a=new Date(c.start),b=new Date(c.end),live=a<=nowT&&b>nowT,past=b<=nowT,lnk=callLink(c),tag=lnk?"a":"div";
     return `<${tag} class="mcard${live?" now":""}${past?" past":""}${past&&c.g?" notes":""}"${lnk?` href="${esc(lnk)}" target="_blank" rel="noopener"`:""}><span class="mt">${hm24(a)}–${hm24(b)}</span><span class="mn">${esc(c.title)}</span>${c.rsvp==="needsAction"&&!past?`<span class="mq">no reply</span>`:""}${live?`<span class="mlive">Now</span>`:""}${!past&&b>a?`<span class="mdur">${fmtEst(Math.round((b-a)/60000))}</span>`:""}${past&&c.g?`<span class="mg"><img src="/icons/granola.png" alt="">Granola</span>`:""}</${tag}>`}).join("");
   $("calDay").innerHTML=`<h2 class="cdh">${hl(head)}${cnt?`<span class="cdc"> · ${cnt}</span>`:""}${mins?`<span class="esum"> · ~${fmtEst(mins)}</span>`:""}</h2>`+
-    (cs.length||ts.length?`<div class="tframe">${cards?`<div class="mcards">${cards}</div>`:""}${ts.length?`<ul class="rows tlist">${ts.map(t=>taskRow(t)).join("")}</ul>`:""}</div>`:`<p class="empty pempty">Nothing on this day.</p>`);
+    (cs.length||ts.length||sts.length?`<div class="tframe">${cards?`<div class="mcards">${cards}</div>`:""}${ts.length||sts.length?`<ul class="rows tlist">${ts.map(t=>taskRow(t)).join("")}${shadowRows(sts,k)}</ul>`:""}</div>`:`<p class="empty pempty">Nothing on this day.</p>`);
 }
 // на телефоне неделя = 3 дня; шаг 3 дня от сегодняшнего, чтобы выбранный день был внутри
 const calStart=k=>{const n=Math.round((new Date(k+"T12:00:00")-new Date(today+"T12:00:00"))/864e5);return addD(today,Math.floor(n/3)*3)};
@@ -1509,7 +1562,7 @@ function taskDnD(root,o){let s=null;
     if(pendingRender)renderTasks()};
   root.addEventListener("pointerup",end);root.addEventListener("pointercancel",end);
 }
-taskDnD($("calendar"),{item:".ci.ct[data-id], #calDay li.task",target:".cday,.wd",drop:(id,cell)=>{const k=cell.dataset.day,t=tasks.find(x=>x.id===id);if(!t||t.due===k)return;
+taskDnD($("calendar"),{item:".ci.ct[data-id], #calDay li.task:not(.shadow)",target:".cday,.wd",drop:(id,cell)=>{const k=cell.dataset.day,t=tasks.find(x=>x.id===id);if(!t||t.due===k)return;
   t.due=k;t.inbox=false;renderTasks();db.collection("tasks").doc(id).update({due:k,inbox:false}).catch(()=>{$("cnote").textContent="Date wasn't saved. Try again."})}});
 
 // ---------- Board: канбан задач по статусу ----------
@@ -1595,7 +1648,7 @@ async function saveIdeaOrder(li){
   const ul=li.parentNode,i=ideas.find(x=>x.id===li.dataset.id);if(!i||!db)return;
   const ty=el=>bType(ideas.find(x=>x.id===el.dataset.id)?.type);
   const sec=secType(li),nt=sec!=null&&sec!==bType(i.type)?sec:null,tt=nt??bType(i.type);
-  let lis=[...ul.querySelectorAll("li.task")];if(ul.querySelector("li.tsub")||lis.some(x=>ty(x)))lis=lis.filter(x=>(x===li?tt:ty(x))===tt);
+  let lis=[...ul.querySelectorAll("li.task:not(.shadow)")];if(ul.querySelector("li.tsub")||lis.some(x=>ty(x)))lis=lis.filter(x=>(x===li?tt:ty(x))===tt);
   const j=lis.indexOf(li),ord=el=>ideas.find(x=>x.id===el.dataset.id)?.order??0,prev=lis[j-1],next=lis[j+1];
   const patch={order:prev&&next?(ord(prev)+ord(next))/2:prev?ord(prev)+1:next?ord(next)-1:0};
   if(nt!=null)patch.type=nt||null;
@@ -1620,7 +1673,7 @@ async function saveIdeaOrder(li){
   });
   function place(){if(!st||!st.armed)return;const li=st.li,y=st.y;
     {const r=li.getBoundingClientRect();if(y>=r.top&&y<=r.bottom)return}
-    const cands=[...L.querySelectorAll("li.task:not(.dragging),li.ph")].filter(x=>x.offsetParent&&!x.closest("details:not([open])"));
+    const cands=[...L.querySelectorAll("li.task:not(.dragging):not(.shadow),li.ph")].filter(x=>x.offsetParent&&!x.closest("details:not([open])"));
     let tgt=null,prev=null;for(const c of cands){const r=c.getBoundingClientRect();if(y<r.top+r.height/2){tgt=c;break}prev=c}
     let ul,before;
     if(tgt){const det=tgt.closest("details");if(prev&&prev.parentNode!==tgt.parentNode&&y<det.getBoundingClientRect().top){ul=prev.parentNode;before=ul.querySelector("li.ph")}else{ul=tgt.parentNode;before=tgt}}
@@ -1777,7 +1830,7 @@ function openMenu(id,x,y,kind="task"){
     if(e.target.closest(".submenu"))return;if(aim){aimT=setTimeout(()=>hoverApply(p),150);return}hoverApply(p)});
   menuEl.addEventListener("click",async e=>{
     const hs=e.target.closest(".hassub");if(hs){openSub(hs,true);return}
-    const ta=e.target.closest("button[data-tact]");if(ta){closeMenu();if(ta.dataset.tact==="toggle"){t.timerAt?stopTimer(id):startTimer(id)}else{saveTimer(t,{tracked:0,...(t.timerAt?{timerAt:new Date().toISOString()}:{})});renderTasks();renderProjects();renderTimer()}return}
+    const ta=e.target.closest("button[data-tact]");if(ta){closeMenu();if(ta.dataset.tact==="toggle"){t.timerAt?stopTimer(id):startTimer(id)}else{{const at=new Date().toISOString();saveTimer(t,{tracked:0,resetAt:at,...(t.timerAt?{timerAt:at}:{})})};renderTasks();renderProjects();renderTimer()}return}
     const d=e.target.closest("button[data-due]");if(d){closeMenu();const k=d.dataset.due||null;
       try{await db.collection("tasks").doc(id).update({due:k,inbox:false})}catch{$("tnote").textContent="Date wasn't saved. Try again."}return}
     const es=e.target.closest("button[data-est]");if(es){closeMenu();const m=+es.dataset.est||null;if((t.estimate||null)===m)return;t.estimate=m;renderTasks();renderProjects();
