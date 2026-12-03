@@ -337,7 +337,12 @@ img,video{max-width:100%}
 .task .thead .right{text-align:right;margin-right:-4px}
 .menu .submenu{position:absolute;left:calc(100% + 4px);min-width:180px;z-index:51}
 .menu .submenu.left{left:auto;right:calc(100% + 4px)}
-.menu .submenu.proj{max-height:calc(100vh - 16px);overflow-y:auto;min-width:220px}
+.menu .submenu.proj{min-width:240px;padding:0}
+.menu .submenu.proj .plist{max-height:min(320px,calc(100vh - 80px));overflow-y:auto;padding:4px}
+.menu .msearch{padding:4px;border-bottom:1px solid var(--line)}
+.menu .msearch input{all:unset;box-sizing:border-box;width:100%;padding:7px 10px;border-radius:8px;font-size:16px;color:var(--fg)}
+.menu .msearch input::placeholder{color:var(--faint)}
+.menu .mempty{margin:0;padding:7px 10px;color:var(--muted)}
 .menu .mlabel{padding:8px 10px 4px;font-size:12px;color:var(--muted)}
 .menu .mlabel:first-child{padding-top:4px}
 .menu .hassub[aria-expanded="true"]{background:var(--pill)}
@@ -2003,15 +2008,24 @@ function openMenu(id,x,y,kind="task"){
   const openSub=(btn,focus)=>{if(subEl&&subBtn===btn){if(focus)subEl.querySelector("button").focus();return}closeSub();subBtn=btn;
     subEl=document.createElement("div");subEl.className="menu submenu";subEl.setAttribute("role","menu");
     if(btn.dataset.sub==="proj")subEl.classList.add("proj");
-    subEl.innerHTML=btn.dataset.sub==="proj"?GROUPS.map(([g,l])=>{const ps=projects.filter(p=>p.state===g).sort((a,b)=>(a.order??99)-(b.order??99));return ps.length?`<div class="mlabel" role="presentation">${esc(l)}</div>`+ps.map(p=>`<button role="menuitem" class="wico" data-proj="${esc(p.id)}"><svg class="nico pico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${PROJICO[p.id]||PROJICO._}</svg><span>${esc(p.name)}</span><span class="ck">${t.projectId===p.id?"✓":""}</span></button>`).join(""):""}).join("")+`<hr><button role="menuitem" data-proj=""><span></span><span>No project</span><span class="ck">${t.projectId?"":"✓"}</span></button>`
+    const projList=q=>{const ql=q.trim().toLowerCase(),hit=p=>!ql||(p.name||p.id).toLowerCase().includes(ql);
+      const h=GROUPS.map(([g,l])=>{const ps=projects.filter(p=>p.state===g&&hit(p)).sort((a,b)=>(a.order??99)-(b.order??99));return ps.length?`<div class="mlabel" role="presentation">${esc(l)}</div>`+ps.map(p=>`<button role="menuitem" class="wico" data-proj="${esc(p.id)}"><svg class="nico pico" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${PROJICO[p.id]||PROJICO._}</svg><span>${esc(p.name)}</span><span class="ck">${t.projectId===p.id?"✓":""}</span></button>`).join(""):""}).join("");
+      return h+(!ql||"no project".includes(ql)?`<hr><button role="menuitem" data-proj=""><span></span><span>No project</span><span class="ck">${t.projectId?"":"✓"}</span></button>`:h?"":`<p class="mempty">No projects found</p>`)};
+    subEl.innerHTML=btn.dataset.sub==="proj"?`<div class="msearch"><input type="text" placeholder="Search projects" aria-label="Search projects"></div><div class="plist">${projList("")}</div>`
     :btn.dataset.sub==="type"?tyOpts().map(tyBtn).join(""):btn.dataset.sub==="est"?ESTS.map(m=>`<button role="menuitem" data-est="${m}"><span></span><span>${m?fmtEst(m):"No estimate"}</span><span class="ck">${(t.estimate||0)===m?"✓":""}</span></button>`).join(""):dueOpts().map(([k,l])=>`<button role="menuitem" data-due="${k}"><span></span><span>${l}</span><span class="ck">${(t.due||"")===k?"✓":""}</span></button>`).join("");
     menuEl.appendChild(subEl);
+    const qi=subEl.querySelector(".msearch input");
+    if(qi){const L=subEl.querySelector(".plist");qi.addEventListener("input",()=>{L.innerHTML=projList(qi.value);L.scrollTop=0});
+      // стрелки и Enter в поле поиска работают со списком проектов, остальные клавиши не уходят в меню
+      qi.addEventListener("keydown",e=>{if(e.key==="Escape")return;e.stopPropagation();const bs=[...L.querySelectorAll("button")];
+        if(e.key==="ArrowDown"){e.preventDefault();bs[0]?.focus()}else if(e.key==="ArrowUp"){e.preventDefault();bs[bs.length-1]?.focus()}else if(e.key==="Enter"){e.preventDefault();bs[0]?.click()}})}
     // выбранный пункт подменю — напротив родительского пункта (как попап в macOS)
-    const ckb=[...subEl.querySelectorAll("button")].find(x=>x.querySelector(".ck")?.textContent==="✓");
+    const ckb=qi?null:[...subEl.querySelectorAll("button")].find(x=>x.querySelector(".ck")?.textContent==="✓");
+    if(qi){const L=subEl.querySelector(".plist"),c=[...L.querySelectorAll("button")].find(x=>x.querySelector(".ck")?.textContent==="✓");if(c)L.scrollTop=Math.max(0,c.offsetTop-L.offsetTop-L.clientHeight/2+c.offsetHeight/2)}
     const m=menuEl.getBoundingClientRect(),sh=subEl.offsetHeight,w=subEl.offsetWidth;
     let T=btn.offsetTop-(ckb?ckb.offsetTop+subEl.clientTop:5);T=Math.min(T,innerHeight-8-sh-m.top);T=Math.max(T,8-m.top);subEl.style.top=T+"px";
     let L=m.right+4;if(L+w>innerWidth-8)L=m.left-4-w;if(L<8)L=Math.max(8,innerWidth-8-w);subEl.style.left=(L-m.left)+"px";subEl.style.right="auto";
-    btn.setAttribute("aria-expanded","true");if(focus)subEl.querySelector("button").focus()};
+    btn.setAttribute("aria-expanded","true");if(qi&&matchMedia("(hover:hover)").matches)qi.focus();else if(focus)subEl.querySelector("button").focus()};
   // Наведение с «невидимым треугольником» (как в Linear): пока курсор движется к открытому подменю,
   // пункты по дороге его не закрывают и не переключают; решение принимаем, когда курсор остановился.
   const pts=[];let aimT=null;
