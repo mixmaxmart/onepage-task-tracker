@@ -411,9 +411,9 @@ details.bsec{margin-top:18px}details.bsec>.bframe{margin-top:8px}
 .task .subs input.sub::after{content:none}
 .task .subs input.sub:checked{background:var(--muted)!important;border-color:var(--muted)!important}
 .task .subs input.sub:checked::after{content:"";width:10px;height:10px;border:0;transform:none;background:var(--bg);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.2 5.2l1.9 1.9 3.8-4' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px 10px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.2 5.2l1.9 1.9 3.8-4' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px 10px no-repeat}
-/* Выполненная задача: проект тем же цветом, что и название; галочка ещё прозрачнее */
+/* Выполненная задача: проект тем же цветом, что и название; кружок цвета обводки пустого, галочка белая */
 .task.done .title .tproj,.task.canceled .title .tproj{color:inherit}
-.task>input:checked{opacity:.45}
+.task>input:checked::after{background:#fff}
 .si.done{opacity:.45}.menu .si.done{opacity:1}
 /* Кружок «в работе»: зазор между кольцом и заливкой прозрачный, без тёмного внутреннего кольца на карточке */
 .task.prog>input,.task>input.sp{box-shadow:none!important;box-sizing:border-box;padding:2px;background-clip:content-box}
