@@ -995,6 +995,23 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 @media (max-width:720px){.idlebox{left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:auto}}
 .trh .esum{white-space:nowrap;flex:none}
 .idb{flex-wrap:nowrap}
+/* All tracks в вёрстке Tasks */
+.task.trk .trico{width:16px;height:16px;margin-top:10px;display:grid;place-items:center;color:var(--faint)}
+.task.trk.running .trico{color:var(--act)}
+.task.trk .trr{color:var(--faint)}
+.task.trk .right .est{color:var(--muted)}
+.task.trk .trd.on{color:var(--act)}
+.task.trk .tdetail .tredit{padding:0}
+@media (hover:none),(max-width:520px){.task.trk .trico{width:20px;height:20px;margin-top:11px}.task.trk .trico svg{width:18px;height:18px}}
+@media (max-width:520px){.task.trk .thead{grid-template-columns:minmax(0,1fr) auto}.task.trk .right{display:block}}
+#trackList>details.sec{margin-bottom:18px}
+#trackList>details.sec+details.sec{margin-top:22px}
+.task.trk .tredit input{all:revert;box-sizing:border-box;font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:0;font-variant-numeric:tabular-nums;color-scheme:light dark;cursor:text}
+.task.trk .tredit input:disabled{opacity:.6}
+@media (max-width:520px){.task.trk .tredit input{font-size:16px}}
+.task.trk .tdetail{margin-left:32px}
+.task.trk .trm{display:none}
+@media (max-width:520px){.task.trk .trr{display:none}.task.trk .trm{display:block;color:var(--faint);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;margin-top:2px}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -1361,13 +1378,15 @@ function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")ret
   const head=k=>{const d=new Date(k+"T12:00:00"),w=d.toLocaleDateString("en-US",{weekday:"long"})+", "+d.toLocaleDateString("en-US",{month:"long",day:"numeric"});return k===today?"Today, "+w:k===addD(today,-1)?"Yesterday, "+w:w};
   const union=iv=>{iv.sort((a,b)=>a[0]-b[0]);let sum=0,cs=-Infinity,ce=-Infinity;for(const [a,b] of iv){if(a>ce){if(ce>cs)sum+=ce-cs;cs=a;ce=b}else if(b>ce)ce=b}return (ce>cs?sum+ce-cs:sum)/60000};
   const editor=(id,stm,enm,run)=>`<form class="tredit" data-tr="${esc(id)}"><div class="trf"><label><span>Date</span><input type="date" name="d" value="${dateOf(stm)}" max="${today}" ${run?"disabled":""}></label><label><span>Start</span><input type="time" name="a" value="${hmS(stm)}"></label>${run?"":`<label><span>End</span><input type="time" name="b" value="${hmS(enm)}"></label>`}</div><p class="trerr" role="alert" hidden></p><div class="trb"><button type="submit" class="trsave">Save</button><button type="button" class="trcancel">Cancel</button>${run?"":`<button type="button" class="trdel${trSure?" sure":""}">${trSure?"Delete this track?":"Delete"}</button>`}</div></form>`;
-  L.innerHTML=`<div class="tracks">${keys.map(k=>{const rs=runs.filter(t=>dateOf(Date.parse(t.timerAt))===k),xs=days[k].sort((a,b)=>a.start<b.start?1:-1);
+  // вёрстка как у Tasks: секции дней, строки li.task, справа время
+  const row=(key,title,project,range,dur,edit,run)=>{const op=trOpen===key;return `<li class="task trk${run?" running":""}${op?" open":""}"><span class="trico" aria-hidden="true">${tico(run?"stop":"watch")}</span><button type="button" class="thead" data-tr="${esc(key)}" aria-expanded="${op}"><span class="title">${esc(title)}${project?`<span class="tproj">${esc(project)}</span>`:""}<span class="trm">${range}</span></span><span class="right"><span class="est"><span class="trr">${range} · </span>${dur}</span></span></button>${op?`<div class="tdetail">${edit}</div>`:""}</li>`};
+  L.innerHTML=keys.map(k=>{const rs=runs.filter(t=>dateOf(Date.parse(t.timerAt))===k),xs=days[k].sort((a,b)=>a.start<b.start?1:-1);
     const iv=[...xs.map(x=>[Date.parse(x.start),x.end?Date.parse(x.end):Date.parse(x.start)+(x.minutes||0)*60000]),...rs.map(t=>[Date.parse(t.timerAt),now])];
-    return `<section class="trday"><h2 class="trh"><span>${hl(head(k))}<span class="trn"> · ${xs.length+rs.length}</span></span><span class="esum">${fmtSpent(union(iv))}</span></h2><ul class="rows trlist">${
-      rs.map(t=>{const stm=Date.parse(t.timerAt),id="run:"+t.id,op=trOpen===id;return `<li class="trow running${op?" open":""}"><button type="button" class="trhead" data-tr="${esc(id)}" aria-expanded="${op}"><span class="trt">${hmS(stm)}–now</span><span class="trn2">${esc(t.title)}${t.project?`<span class="tproj">${esc(t.project)}</span>`:""}</span><span class="trd on" data-sclock="${stm}">${clockF((now-stm)/60000)}</span></button>${op?editor(id,stm,now,true):""}</li>`}).join("")+
-      xs.map(x=>{const stm=Date.parse(x.start),enm=x.end?Date.parse(x.end):stm+(x.minutes||0)*60000,op=trOpen===x._id,t=byId.get(x.taskId);return `<li class="trow${op?" open":""}"><button type="button" class="trhead" data-tr="${esc(x._id)}" aria-expanded="${op}"><span class="trt">${hmS(stm)}–${hmS(enm)}</span><span class="trn2">${esc(t?.title||x.title||"Deleted task")}${(t?.project||x.project)?`<span class="tproj">${esc(t?.project||x.project)}</span>`:""}</span><span class="trd">${fmtSpent(x.minutes||0)}</span></button>${op?editor(x._id,stm,enm,false):""}</li>`}).join("")}</ul></section>`}).join("")}</div>`}
+    return `<details class="sec daysec" open><summary><span class="dlab">${hl(head(k))} · ${xs.length+rs.length}</span><span class="esum dsum"><span class="dtr">${fmtSpent(union(iv))}</span></span></summary><div class="tframe"><ul class="rows tlist">${
+      rs.map(t=>{const stm=Date.parse(t.timerAt),id="run:"+t.id;return row(id,t.title,t.project,`${hmS(stm)}–now`,`<span class="trd on" data-sclock="${stm}">${clockF((now-stm)/60000)}</span>`,editor(id,stm,now,true),true)}).join("")+
+      xs.map(x=>{const stm=Date.parse(x.start),enm=x.end?Date.parse(x.end):stm+(x.minutes||0)*60000,t=byId.get(x.taskId);return row(x._id,t?.title||x.title||"Deleted task",t?.project||x.project,`${hmS(stm)}–${hmS(enm)}`,fmtSpent(x.minutes||0),editor(x._id,stm,enm,false),false)}).join("")}</ul></div></details>`}).join("")}
 setInterval(()=>{for(const el of document.querySelectorAll("[data-sclock]"))el.textContent=clockF((Date.now()-+el.dataset.sclock)/60000)},1000);
-$("trackList").addEventListener("click",e=>{const h=e.target.closest(".trhead");if(h){const id=h.dataset.tr;trOpen=trOpen===id?null:id;trSure=false;renderTracks(true);return}
+$("trackList").addEventListener("click",e=>{const h=e.target.closest(".trk .thead");if(h){const id=h.dataset.tr;trOpen=trOpen===id?null:id;trSure=false;renderTracks(true);return}
   if(e.target.closest(".trcancel")){trOpen=null;trSure=false;renderTracks(true);return}
   const del=e.target.closest(".trdel");if(del){if(!trSure){trSure=true;del.classList.add("sure");del.textContent="Delete this track?";return}deleteSession(trOpen);trOpen=null;trSure=false;renderTracks(true);renderTasks();renderTimer()}});
 $("trackList").addEventListener("submit",e=>{e.preventDefault();const f=e.target,id=f.dataset.tr,err=m=>{const p=f.querySelector(".trerr");p.textContent=m;p.hidden=false};
@@ -1443,7 +1462,7 @@ document.addEventListener("click",e=>{const b=e.target.closest(".ttype button[da
   db.collection("tasks").doc(id).update({type:k||null}).catch(()=>{$("tnote").textContent="Couldn't save. Reload the page and try again."})});
 let suppressClick=false,suppressUntil=0;
 // тени только для чтения: ни перетаскивания, ни меню, ни долгого нажатия
-for(const ev of ["pointerdown","contextmenu"])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest("li.shadow")){e.stopPropagation();if(ev==="contextmenu")e.preventDefault()}},true);
+for(const ev of ["pointerdown","contextmenu"])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest("li.shadow, li.trk")){e.stopPropagation();if(ev==="contextmenu")e.preventDefault()}},true);
 function toggleTask(e){const b=e.target.closest("button.thead");if(!b)return;if(suppressClick||Date.now()<suppressUntil){suppressClick=false;return}const id=b.dataset.id;if(!openTasks.has(id)){const t=tasks.find(x=>x.id===id);if(t&&t.unread&&db){t.unread=false;db.collection("tasks").doc(id).update({unread:false}).catch(()=>{})}}openTasks.has(id)?openTasks.delete(id):openTasks.add(id);renderTasks()}
 $("open").addEventListener("click",toggleTask);$("nowList").addEventListener("click",toggleTask);$("groups").addEventListener("click",toggleTask);$("toTasks").addEventListener("click",()=>go("tasks"));$("doneList").addEventListener("click",toggleTask);$("archList").addEventListener("click",toggleTask);
 
