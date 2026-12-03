@@ -1198,8 +1198,13 @@ const ico=(u,k)=>`<span class="lico" aria-hidden="true">${ICONS[k||svcOf(u)]}</s
 const linkChip=l=>`<a class="chip" href="${esc(l.url)}" target="_blank" rel="noopener">${ico(l.url)}${esc(l.label)}</a>`;
 const ul=a=>a&&a.length?`<ul>${a.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`:"";
 const isPrev=l=>/превью|preview|stag|демо|demo|тест|\btest|onlypage\.dev/i.test(`${l.label||""} ${l.url||""}`);
-function refsHtml(p,top=[]){const r=p.refs||{};const ks=[["slack","Slack"],["linear","Linear"],["space","Space"]].filter(([k])=>r[k]&&r[k].url);
-  return ks.length||top.length?`<div class="chips">${top.map(l=>`<a class="chip ref" href="${esc(l.url)}" target="_blank" rel="noopener">${ico(l.url)}<b>Test Space</b>${l.label?` <span class="lsub">${esc(l.label)}</span>`:""}</a>`).join("")}${ks.map(([k,n])=>`<a class="chip ref" href="${esc(r[k].url)}" target="_blank" rel="noopener">${ico(r[k].url,k)}<b>${n}</b>${r[k].label?` <span class="lsub">${esc(r[k].label)}</span>`:""}</a>`).join("")}</div>`:""}
+// Test Space проекта: превью/стейдж-ссылки из links и refs.space; sub — серая подпись (caption или label, если это не само «Test Space»).
+function testSpaces(p){if(!p)return[];const sub=l=>l.caption||(l.label&&!/^test space$/i.test(l.label.trim())?l.label:"");
+  const out=(p.links||[]).filter(isPrev).map(l=>({url:l.url,sub:sub(l)}));const sp=p.refs&&p.refs.space;
+  if(sp&&sp.url&&!out.some(x=>x.url===sp.url))out.push({url:sp.url,sub:sub(sp)});return out}
+const tSpaceChip=l=>`<a class="chip ref" href="${esc(l.url)}" target="_blank" rel="noopener">${ico(l.url)}<b>Test Space</b>${l.sub?` <span class="lsub">${esc(l.sub)}</span>`:""}</a>`;
+function refsHtml(p,top=[]){const r=p.refs||{};const ks=[["slack","Slack"],["linear","Linear"]].filter(([k])=>r[k]&&r[k].url);
+  return ks.length||top.length?`<div class="chips">${top.map(tSpaceChip).join("")}${ks.map(([k,n])=>`<a class="chip ref" href="${esc(r[k].url)}" target="_blank" rel="noopener">${ico(r[k].url,k)}<b>${n}</b>${r[k].label?` <span class="lsub">${esc(r[k].label)}</span>`:""}</a>`).join("")}</div>`:""}
 const initials=n=>String(n||"").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
 function teamHtml(p){
   const ms=p.members&&p.members.length?p.members:null;
@@ -1248,7 +1253,7 @@ function projPage(p){
   return `<div class="ppage">
     <header class="phead"><h1>${esc(p.name)}</h1><p class="pmeta">${esc(state)}${p.updated?` · updated ${esc(fd(p.updated))}`:""}</p></header>
     <div class="tabs ptabs" role="tablist" aria-label="Project sections">${PTABS.map(([k,l])=>`<button type="button" role="tab" class="tab" data-ptab="${k}" data-pid="${esc(p.id)}" aria-selected="${tab===k}">${l}${n[k]?`<span class="n">${n[k]}</span>`:""}</button>`).join("")}</div>
-    ${tab==="tasks"?tasksTab(p):tab==="log"?logTab(p,lg):tab==="docs"?docsTab(dc):tab==="refs"?refsTab(rf):refsHtml(p,(p.links||[]).filter(isPrev)).replace('<div class="chips">','<div class="chips plinks">')+(p.description?`<p class="pdesc">${esc(p.description)}</p>`:"")+projOverview(p)}
+    ${tab==="tasks"?tasksTab(p):tab==="log"?logTab(p,lg):tab==="docs"?docsTab(dc):tab==="refs"?refsTab(rf):refsHtml(p,testSpaces(p)).replace('<div class="chips">','<div class="chips plinks">')+(p.description?`<p class="pdesc">${esc(p.description)}</p>`:"")+projOverview(p)}
   </div>`;
 }
 $("groups").addEventListener("click",e=>{const t=e.target.closest("[data-ptab]");if(t){(UI.ptab||(UI.ptab={}))._=t.dataset.ptab;saveUI();renderProjects();return}
@@ -1409,6 +1414,7 @@ function taskRow(t,mode){const inP=mode==="proj",inB=mode==="board";
   const isOpen=openTasks.has(t.id);
   const subs=t.subtasks||[],nDone=subs.filter(x=>x.done).length;
   const links=[...(t.links||[]),...(t.url&&!(t.links||[]).some(l=>l.url===t.url)?[{label:"Source",url:t.url}]:[])];
+  const spaces=isOpen&&t.projectId?testSpaces(projects.find(p=>p.id===t.projectId)).filter(x=>!links.some(l=>l.url===x.url)):[];
   return `<li class="task ${t.timerAt?"running":""} ${closed?"":"timable"} ${!closed&&!t.timerAt&&(t.tracked||0)>0?"tracked":""} ${t.unread?"unread":""} ${closed?"done":""} ${s==="progress"?"prog":""} ${s==="canceled"?"canceled":""} ${isOpen?"open":""}" data-id="${esc(t.id)}">
     ${closed?"":`<button class="grip" type="button" aria-label="Drag: ${esc(t.title)}" title="Drag"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="2" r="1"/><circle cx="2" cy="6" r="1"/><circle cx="6" cy="6" r="1"/><circle cx="2" cy="10" r="1"/><circle cx="6" cy="10" r="1"/></g></svg></button>`}
     <input type="checkbox" data-id="${esc(t.id)}" aria-label="Done: ${esc(t.title)}" ${!closed&&subs.length&&(nDone||s==="progress")?`class="sp" style="--p:${(nDone/subs.length*100).toFixed(1)}%"`:""} ${s==="done"?"checked":""} ${db?"":"disabled"}>
@@ -1418,7 +1424,7 @@ function taskRow(t,mode){const inP=mode==="proj",inB=mode==="board";
     ${!closed||t.timerAt?timerBtn(t):""}
     ${isOpen?`<div class="tdetail">
       ${subs.length?`<ul class="subs">${subs.map((x,j)=>`<li class="${x.done?"sdone":""}"><label><input type="checkbox" class="sub" data-tid="${esc(t.id)}" data-sub="${j}" ${x.done?"checked":""} ${db?"":"disabled"}><span>${esc(x.title)}</span></label></li>`).join("")}</ul>`:""}
-      ${links.length?`<div class="chips">${links.map(linkChip).join("")}</div>`:""}
+      ${spaces.length||links.length?`<div class="chips">${spaces.map(tSpaceChip).join("")}${links.map(linkChip).join("")}</div>`:""}
       <p>${t.description||t.source?`${esc(t.description||"")}${t.source?`<span class="tsrc">${t.description?" · ":""}${esc(t.source)}</span>`:""}`:`<span class="s" style="color:var(--faint)">No context yet.</span>`}</p>
       ${timeByDay(t)}
     </div>`:""}
