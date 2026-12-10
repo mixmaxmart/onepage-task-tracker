@@ -1039,10 +1039,11 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .task.trk .tredit .trtime{width:68px;text-align:center;cursor:text}
 .trdate{cursor:pointer;min-width:110px;white-space:nowrap}
 .task.trk .tredit .trtime:focus,.trdate:focus-visible,.trdate:hover{background:var(--fld-f);outline:none}
-.task.trk .tredit .trnote-in{all:unset;box-sizing:border-box;width:100%;padding:2px 0 4px;font:inherit;font-size:14px;color:var(--fg);background:none;border:0;cursor:text}
+.task.trk .tredit .trnote-in{all:unset;box-sizing:border-box;width:100%;padding:4px 0 2px;font:inherit;font-size:14px;color:var(--fg);background:none;border:0;cursor:text}
 .task.trk .tredit .trnote-in::placeholder{color:var(--faint)}
 .task.trk .tredit .trf{align-items:flex-end;gap:12px 20px}
-.task.trk .tredit .trb{display:flex;gap:6px;align-items:center}
+.task.trk .tredit .trb{display:flex;gap:6px;align-items:center;margin-left:auto}
+.task.trk .tredit:not(.dirty) .trb,.task.trk .tredit.dirty .trdel{display:none}
 .task.trk .tredit .trb button{height:36px;padding:0 14px}
 .task.trk .tredit .trdel{all:unset;box-sizing:border-box;margin-left:auto;height:36px;min-width:36px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13px}
 .task.trk .tredit .trdel:hover{background:var(--fld-f);color:var(--bad)}
@@ -1469,8 +1470,8 @@ function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")ret
   if(!keys.length){L.innerHTML=`<p class="empty">No tracks yet. Start a timer on any task, and every session shows up here.</p>`;return}
   const head=k=>{const d=new Date(k+"T12:00:00"),w=d.toLocaleDateString("en-US",{weekday:"long"})+", "+d.toLocaleDateString("en-US",{month:"long",day:"numeric"});return k===today?"Today, "+w:k===addD(today,-1)?"Yesterday, "+w:w};
   const union=iv=>{iv.sort((a,b)=>a[0]-b[0]);let sum=0,cs=-Infinity,ce=-Infinity;for(const [a,b] of iv){if(a>ce){if(ce>cs)sum+=ce-cs;cs=a;ce=b}else if(b>ce)ce=b}return (ce>cs?sum+ce-cs:sum)/60000};
-  const dt=(nm,ms,lab)=>`<div class="trdt"><span class="trlab">${lab}</span><div class="trpair"><input type="hidden" name="${nm}d" value="${dateOf(ms)}"><button type="button" class="trdate" data-dp="${nm}d">${dpLabel(dateOf(ms))}</button><input type="text" name="${nm}" class="trtime" value="${hmS(ms)}" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="${lab} time"></div></div>`;
-  const editor=(id,stm,enm,run,note)=>`<form class="tredit" data-tr="${esc(id)}">${run?"":`<input type="text" name="note" class="trnote-in" value="${esc(note||"")}" placeholder="Add a description" autocomplete="off" maxlength="500">`}<div class="trf">${dt("a",stm,"Start")}${run?"":dt("b",enm,"End")}<div class="trb"><button type="submit" class="trsave">Save</button><button type="button" class="trcancel">Cancel</button></div>${run?"":`<button type="button" class="trdel${trSure?" sure":""}" aria-label="${trSure?"Click again to delete this track":"Delete track"}" title="${trSure?"Click again to delete":"Delete track"}">${TR_DEL}${trSure?"<span>Delete?</span>":""}</button>`}</div><p class="trerr" role="alert" hidden></p></form>`;
+  const dt=(nm,ms,lab)=>`<div class="trdt"><span class="trlab">${lab}</span><div class="trpair"><input type="hidden" name="${nm}d" value="${dateOf(ms)}" data-v="${dateOf(ms)}"><button type="button" class="trdate" data-dp="${nm}d">${dpLabel(dateOf(ms))}</button><input type="text" name="${nm}" class="trtime" value="${hmS(ms)}" data-v="${hmS(ms)}" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="${lab} time"></div></div>`;
+  const editor=(id,stm,enm,run,note)=>`<form class="tredit" data-tr="${esc(id)}"><div class="trf">${dt("a",stm,"Start")}${run?"":dt("b",enm,"End")}<div class="trb"><button type="button" class="trcancel">Cancel</button><button type="submit" class="trsave">Save</button></div>${run?"":`<button type="button" class="trdel${trSure?" sure":""}" aria-label="${trSure?"Click again to delete this track":"Delete track"}" title="${trSure?"Click again to delete":"Delete track"}">${TR_DEL}${trSure?"<span>Delete?</span>":""}</button>`}</div>${run?"":`<input type="text" name="note" class="trnote-in" value="${esc(note||"")}" data-v="${esc(note||"")}" placeholder="Add a description" autocomplete="off" maxlength="500">`}<p class="trerr" role="alert" hidden></p></form>`;
   // вёрстка как у Tasks: секции дней, строки li.task, справа время
   const row=(key,title,project,range,dur,edit,run,type,note)=>{const op=trOpen===key;return `<li class="task trk${run?" running":""}${op?" open":""}${trMenu&&trMenu.key===key?" menued":""}" data-trk="${esc(key)}" data-ty="${tlType(type)}" data-tid="${esc(tidOf(key))}"><span class="trico" aria-hidden="true">${TYPE_ICO[type]?`<svg class="tico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${TYPE_ICO[type]}</svg>`:tico("watch")}</span><button type="button" class="thead" data-tr="${esc(key)}" aria-expanded="${op}"><span class="title">${esc(title)}${project?`<span class="tproj">${esc(project)}</span>`:""}${note?`<span class="trnote">${esc(note)}</span>`:""}<span class="trm">${range}</span></span><span class="right"><span class="est"><span class="trr">${range}</span><span class="trdur">${dur}</span></span></span></button>${op?`<div class="tdetail">${edit}</div>`:""}</li>`};
   L.innerHTML=keys.map(k=>{const rs=runs.filter(t=>dateOf(Date.parse(t.timerAt))===k),xs=days[k].sort((a,b)=>a.start<b.start?1:-1);
@@ -1507,13 +1508,16 @@ function openDP(btn){closeDP();const inp=btn.parentNode.querySelector(`input[nam
     for(let d=1;d<=n;d++){const k=`${y}-${p2(m)}-${p2(d)}`;cells+=`<button type="button" data-k="${k}" class="${k===inp.value?"sel":""}${k===today?" tod":""}" ${k>today?"disabled":""}>${d}</button>`}
     pop.innerHTML=`<div class="dph"><button type="button" class="dpn" data-m="-1" aria-label="Previous month">‹</button><b>${first.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</b><button type="button" class="dpn" data-m="1" aria-label="Next month" ${cur>=today.slice(0,7)?"disabled":""}>›</button></div><div class="dpw">${["Mo","Tu","We","Th","Fr","Sa","Su"].map(w=>`<span>${w}</span>`).join("")}</div><div class="dpg">${cells}</div>`};
   draw();pop.addEventListener("click",e=>{e.stopPropagation();const nb=e.target.closest(".dpn");if(nb){const [y,m]=cur.split("-").map(Number),d=new Date(y,m-1+ +nb.dataset.m,1);cur=`${d.getFullYear()}-${p2(d.getMonth()+1)}`;draw();return}
-    const b=e.target.closest("[data-k]");if(!b||b.disabled)return;inp.value=b.dataset.k;btn.textContent=dpLabel(b.dataset.k);closeDP();btn.focus()});
+    const b=e.target.closest("[data-k]");if(!b||b.disabled)return;inp.value=b.dataset.k;btn.textContent=dpLabel(b.dataset.k);trDirty(btn.closest(".tredit"));closeDP();btn.focus()});
   document.body.appendChild(pop);const r=btn.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pop.offsetWidth-8))+"px";
   const below=r.bottom+6+pop.offsetHeight<innerHeight;pop.style.top=(below?r.bottom+6:Math.max(8,r.top-6-pop.offsetHeight))+"px"}
 $("trackList").addEventListener("click",e=>{const b=e.target.closest(".trdate");if(b){e.stopPropagation();document.querySelector(".dpop")?closeDP():openDP(b)}},true);
 document.addEventListener("pointerdown",e=>{if(document.querySelector(".dpop")&&!e.target.closest(".dpop,.trdate"))closeDP()},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDP()});
 addEventListener("scroll",e=>{if(!e.target.closest?.(".dpop"))closeDP()},true);
+// Save/Cancel видны только когда в форме есть изменения; без изменений на их месте корзина
+const trDirty=f=>f&&f.classList.toggle("dirty",[...f.querySelectorAll("input[data-v]")].some(i=>i.value!==i.dataset.v));
+$("trackList").addEventListener("input",e=>trDirty(e.target.closest(".tredit")));
 // подсветка внутри блока дня: наводишь на сегмент, строку или тип в итогах — остальное приглушается
 {const clr=()=>{for(const el of document.querySelectorAll("#trackList .tday.hl"))el.classList.remove("hl");for(const el of document.querySelectorAll("#trackList .hit"))el.classList.remove("hit")};
  $("trackList").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const box=e.target.closest(".tday");clr();if(!box)return;
