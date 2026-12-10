@@ -1,7 +1,7 @@
 // Оболочка приложения открывается сразу из кэша (не ждём сеть), а свежая версия качается в фоне.
 // Если на сервере вышла новая версия, страница получает сообщение и тихо перезагружается (см. index.html).
 // Данные всегда идут из Supabase мимо этого кэша.
-const CACHE = "radar-v123";
+const CACHE = "radar-v124";
 const SHELL = ["/", "/config.js", "/db.js", "/vendor/supabase-2.118.0.js", "/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/icons/granola.png", "/icons/onepage.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {

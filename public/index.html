@@ -1064,8 +1064,8 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .dpg button:disabled{color:var(--faint);opacity:.45;cursor:default;background:none}
 @media (max-width:520px){.task.trk .tredit .trtime,.trdate,.task.trk .tredit .trnote-in{font-size:16px}.task.trk .tredit .trtime,.trdate{height:40px}.task.trk .tredit .trf{flex-direction:row;flex-wrap:wrap;gap:12px 8px}.task.trk .tredit .trdt{flex:1 1 100%}.task.trk .tredit .trdt .trdate{flex:1}.task.trk .tredit .trdt .trtime{width:80px}.task.trk .tredit .trb button{height:40px}}
 /* All tracks: таймлайн дня, как в монтажке — дорожки, параллельные треки на отдельных линиях, цвет по типу */
-.tl{--call-c:var(--call);--design-c:#9b7cf0;--review-c:#3f9fe0;--research-c:#4fb08a;--other-c:#8f8e89;margin:0 0 6px;padding:6px 10px 14px;border-bottom:1px solid var(--line)}
-.tday .tlseg,.tday li.trk,.tday .tlleg span{transition:opacity .15s}
+.tl{--call-c:var(--call);--design-c:#9b7cf0;--review-c:#3f9fe0;--research-c:#4fb08a;--other-c:#8f8e89;margin:-8px -8px 6px;padding:14px 18px 12px;border-bottom:1px solid var(--line)}
+.tday .tlseg,.tday li.trk,.tday .tlleg span{transition:opacity .15s,background .15s}
 .tday.hl .tlseg:not(.hit),.tday.hl li.trk:not(.hit),.tday.hl .tlleg span:not(.hit){opacity:.3}
 .tlleg span{cursor:default}
 .tlax{position:relative;height:16px;margin:0 0 6px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
@@ -1078,11 +1078,12 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .tlseg.call{--c:var(--call-c)}.tlseg.design{--c:var(--design-c)}.tlseg.review{--c:var(--review-c)}.tlseg.research{--c:var(--research-c)}.tlseg.other{--c:var(--other-c)}
 .tlseg.gran{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 34%,var(--raised)) 0 5px,color-mix(in srgb,var(--c) 20%,var(--raised)) 5px 10px)}
 .tlnow{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--today,#eb5757);border-radius:1px;pointer-events:none}
-.tlleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--muted)}
-.tlleg span{display:inline-flex;align-items:center;gap:6px}
-.tlleg i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.tlleg{display:flex;flex-wrap:wrap;gap:2px 4px;margin:8px 0 0 -8px;font-size:12px;line-height:16px;color:var(--muted)}
+.tlleg span{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px}
+.tlleg span:hover,.tday.hl .tlleg span.hit{background:var(--fld-f)}
+.tlleg i{flex:none;width:10px;height:10px;border-radius:3px;background:var(--c)}
 .tlleg b{font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums}
-@media (max-width:520px){.tl{padding:4px 6px 12px}.tlseg{font-size:10px;padding:0 4px}.tlax .odd{display:none}}
+@media (max-width:520px){.tl{padding:12px 14px 10px}.tlseg{font-size:10px;padding:0 4px}.tlax .odd{display:none}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
