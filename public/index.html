@@ -1028,8 +1028,10 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .trmenu .nico,.trmenu .mico{color:var(--muted);width:16px;height:16px;justify-self:center}
 .trmenu .del .mico{color:currentColor}
 /* All tracks: таймлайн дня, как в монтажке — дорожки, параллельные треки на отдельных линиях, цвет по типу */
-.tl{--call-c:var(--call);--design-c:#9b7cf0;--review-c:#3f9fe0;--research-c:#4fb08a;--other-c:#8f8e89;margin:12px -10px 0;padding:12px 18px 14px;border-radius:10px;background:var(--raised)}
-.tl+.tframe{margin-top:8px}
+.tl{--call-c:var(--call);--design-c:#9b7cf0;--review-c:#3f9fe0;--research-c:#4fb08a;--other-c:#8f8e89;margin:0 0 6px;padding:6px 10px 14px;border-bottom:1px solid var(--line)}
+.tday .tlseg,.tday li.trk,.tday .tlleg span{transition:opacity .15s}
+.tday.hl .tlseg:not(.hit),.tday.hl li.trk:not(.hit),.tday.hl .tlleg span:not(.hit){opacity:.3}
+.tlleg span{cursor:default}
 .tlax{position:relative;height:16px;margin:0 0 6px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
 .tlax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
 .tlax span:first-child{transform:none}.tlax span:last-child{transform:translateX(-100%)}
@@ -1044,7 +1046,7 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .tlleg span{display:inline-flex;align-items:center;gap:6px}
 .tlleg i{width:8px;height:8px;border-radius:2px;background:var(--c)}
 .tlleg b{font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums}
-@media (max-width:520px){.tl{padding:10px 12px 12px}.tlseg{font-size:10px;padding:0 4px}.tlax .odd{display:none}}
+@media (max-width:520px){.tl{padding:4px 6px 12px}.tlseg{font-size:10px;padding:0 4px}.tlax .odd{display:none}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -1418,8 +1420,8 @@ function dayTimeline(k,items){if(!items.length)return "";const d0=new Date(k+"T0
   const used=new Set(segs.map(x=>x.ty));
   return `<div class="tl" style="--h:${n}"><div class="tlax" aria-hidden="true">${ax}</div><div class="tllanes" style="height:${hgt}px">${segs.map(x=>{const L=pos(x.s),W=Math.max(pos(x.e)-L,.2);
     const tip=`${x.title}${x.project?" · "+x.project:""} · ${hmS(x.s)}–${x.run?"now":hmS(x.e)}${x.gran?" · Granola":""}`;
-    return `<button type="button" class="tlseg ${x.ty}${x.gran?" gran":""}${x.run?" running":""}${trOpen===x.key?" on":""}" style="left:${L}%;width:${W}%;top:${x.l*(lane+gap)}px" ${x.url?`data-url="${esc(x.url)}"`:`data-tlk="${esc(x.key)}"`} title="${esc(tip)}" aria-label="${esc(tip)}">${esc(x.title)}</button>`}).join("")}${nowL}</div>
-    <div class="tlleg">${TL_TYPES.filter(([t])=>used.has(t)).map(([t,l])=>`<span style="--c:var(--${t}-c)"><i></i>${l}<b>${fmtSpent(tlUnion(items.filter(x=>x.ty===t)))}</b></span>`).join("")}</div></div>`}
+    return `<button type="button" class="tlseg ${x.ty}${x.gran?" gran":""}${x.run?" running":""}${trOpen===x.key?" on":""}" style="left:${L}%;width:${W}%;top:${x.l*(lane+gap)}px" data-ty="${x.ty}" data-k="${esc(x.key)}" ${x.url?`data-url="${esc(x.url)}"`:`data-tlk="${esc(x.key)}"`} title="${esc(tip)}" aria-label="${esc(tip)}">${esc(x.title)}</button>`}).join("")}${nowL}</div>
+    <div class="tlleg">${TL_TYPES.filter(([t])=>used.has(t)).map(([t,l])=>`<span data-ty="${t}" style="--c:var(--${t}-c)"><i></i>${l}<b>${fmtSpent(tlUnion(items.filter(x=>x.ty===t)))}</b></span>`).join("")}</div></div>`}
 const tlUnion=xs=>{const iv=xs.map(x=>[x.s,x.e]).sort((p,q)=>p[0]-q[0]);let sum=0,cs=0,ce=-Infinity;for(const [a,b] of iv){if(a>ce){if(ce>cs)sum+=ce-cs;cs=a;ce=b}else if(b>ce)ce=b}return (ce>cs?sum+ce-cs:sum)/60000};
 const tlType=t=>t==="call"||t==="design"||t==="review"||t==="research"?t:"other";
 function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")return;if(trOpen&&!force)return;// не сбивать открытую правку
@@ -1432,7 +1434,7 @@ function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")ret
   const union=iv=>{iv.sort((a,b)=>a[0]-b[0]);let sum=0,cs=-Infinity,ce=-Infinity;for(const [a,b] of iv){if(a>ce){if(ce>cs)sum+=ce-cs;cs=a;ce=b}else if(b>ce)ce=b}return (ce>cs?sum+ce-cs:sum)/60000};
   const editor=(id,stm,enm,run)=>`<form class="tredit" data-tr="${esc(id)}"><div class="trf"><label><span>Date</span><input type="date" name="d" value="${dateOf(stm)}" max="${today}" ${run?"disabled":""}></label><label><span>Start</span><input type="time" name="a" value="${hmS(stm)}"></label>${run?"":`<label><span>End</span><input type="time" name="b" value="${hmS(enm)}"></label>`}</div><p class="trerr" role="alert" hidden></p><div class="trb"><button type="submit" class="trsave">Save</button><button type="button" class="trcancel">Cancel</button>${run?"":`<button type="button" class="trdel${trSure?" sure":""}">${trSure?"Delete this track?":"Delete"}</button>`}</div></form>`;
   // вёрстка как у Tasks: секции дней, строки li.task, справа время
-  const row=(key,title,project,range,dur,edit,run,type)=>{const op=trOpen===key;return `<li class="task trk${run?" running":""}${op?" open":""}${trMenu&&trMenu.key===key?" menued":""}" data-trk="${esc(key)}" data-tid="${esc(tidOf(key))}"><span class="trico" aria-hidden="true">${TYPE_ICO[type]?`<svg class="tico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${TYPE_ICO[type]}</svg>`:tico("watch")}</span><button type="button" class="thead" data-tr="${esc(key)}" aria-expanded="${op}"><span class="title">${esc(title)}${project?`<span class="tproj">${esc(project)}</span>`:""}<span class="trm">${range}</span></span><span class="right"><span class="est"><span class="trr">${range}</span><span class="trdur">${dur}</span></span></span></button>${op?`<div class="tdetail">${edit}</div>`:""}</li>`};
+  const row=(key,title,project,range,dur,edit,run,type)=>{const op=trOpen===key;return `<li class="task trk${run?" running":""}${op?" open":""}${trMenu&&trMenu.key===key?" menued":""}" data-trk="${esc(key)}" data-ty="${tlType(type)}" data-tid="${esc(tidOf(key))}"><span class="trico" aria-hidden="true">${TYPE_ICO[type]?`<svg class="tico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${TYPE_ICO[type]}</svg>`:tico("watch")}</span><button type="button" class="thead" data-tr="${esc(key)}" aria-expanded="${op}"><span class="title">${esc(title)}${project?`<span class="tproj">${esc(project)}</span>`:""}<span class="trm">${range}</span></span><span class="right"><span class="est"><span class="trr">${range}</span><span class="trdur">${dur}</span></span></span></button>${op?`<div class="tdetail">${edit}</div>`:""}</li>`};
   L.innerHTML=keys.map(k=>{const rs=runs.filter(t=>dateOf(Date.parse(t.timerAt))===k),xs=days[k].sort((a,b)=>a.start<b.start?1:-1);
     const iv=[...xs.map(x=>[Date.parse(x.start),x.end?Date.parse(x.end):Date.parse(x.start)+(x.minutes||0)*60000]),...rs.map(t=>[Date.parse(t.timerAt),now])];
     const cids=new Set(xs.map(x=>x.callId).filter(Boolean)),fd=feed.find(f=>f.id===k||f.date===k);
@@ -1440,7 +1442,7 @@ function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")ret
     const tli=[...rs.map(t=>({key:"run:"+t.id,s:Date.parse(t.timerAt),e:now,title:t.title,project:t.project,ty:tlType(t.type),run:true})),
       ...xs.map(x=>{const s0=Date.parse(x.start),t=byId.get(x.taskId);return {key:x._id,s:s0,e:x.end?Date.parse(x.end):s0+(x.minutes||0)*60000,title:t?.title||x.title||"Deleted task",project:t?.project||x.project,ty:tlType(t?.type??x.type??(String(x.taskId).startsWith("call:")?"call":null))}}),
       ...gcalls.map(c=>({key:"g:"+c.id,s:Date.parse(c.start),e:Date.parse(c.end),title:c.title||"Call",ty:"call",gran:true,url:c.url||""}))];
-    return `<details class="sec daysec" open><summary><span class="dlab">${hl(head(k))} · ${xs.length+rs.length}</span><span class="esum dsum"><span class="dtr">${fmtSpent(union(iv))}</span></span></summary>${dayTimeline(k,tli)}<div class="tframe"><ul class="rows tlist">${
+    return `<details class="sec daysec" open><summary><span class="dlab">${hl(head(k))} · ${xs.length+rs.length}</span><span class="esum dsum"><span class="dtr">${fmtSpent(union(iv))}</span></span></summary><div class="tframe tday">${dayTimeline(k,tli)}<ul class="rows tlist">${
       rs.map(t=>{const stm=Date.parse(t.timerAt),id="run:"+t.id;return row(id,t.title,t.project,`${hmS(stm)}–now`,`<span class="trd on" data-sclock="${stm}">${clockF((now-stm)/60000)}</span>`,editor(id,stm,now,true),true,t.type)}).join("")+
       xs.map(x=>{const stm=Date.parse(x.start),enm=x.end?Date.parse(x.end):stm+(x.minutes||0)*60000,t=byId.get(x.taskId);return row(x._id,t?.title||x.title||"Deleted task",t?.project||x.project,`${hmS(stm)}–${hmS(enm)}`,fmtSpent(x.minutes||0),editor(x._id,stm,enm,false),false,t?.type??x.type)}).join("")}</ul></div></details>`}).join("")}
 setInterval(()=>{for(const el of document.querySelectorAll("[data-sclock]"))el.textContent=clockF((Date.now()-+el.dataset.sclock)/60000)},1000);
@@ -1456,6 +1458,15 @@ $("trackList").addEventListener("submit",e=>{e.preventDefault();const f=e.target
   trOpen=null;renderTracks(true);renderTasks();renderTimer()});
 
 
+// подсветка внутри блока дня: наводишь на сегмент, строку или тип в итогах — остальное приглушается
+{const clr=()=>{for(const el of document.querySelectorAll("#trackList .tday.hl"))el.classList.remove("hl");for(const el of document.querySelectorAll("#trackList .hit"))el.classList.remove("hit")};
+ $("trackList").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const box=e.target.closest(".tday");clr();if(!box)return;
+  const seg=e.target.closest(".tlseg"),row=e.target.closest("li.trk"),leg=e.target.closest(".tlleg span[data-ty]");let k=null,ty=null;
+  if(seg){k=seg.dataset.k;ty=seg.dataset.ty}else if(row){k=row.dataset.trk;ty=row.dataset.ty}else if(leg)ty=leg.dataset.ty;else return;
+  const by=leg?"ty":"k";box.classList.add("hl");
+  for(const el of box.querySelectorAll(".tlseg,li.trk")){const ek=el.dataset.k||el.dataset.trk;if(by==="k"?ek===k:el.dataset.ty===ty)el.classList.add("hit")}
+  box.querySelector(`.tlleg span[data-ty="${ty}"]`)?.classList.add("hit")});
+ $("trackList").addEventListener("pointerleave",clr);}
 // контекстное меню трека: правый клик или долгое нажатие на телефоне — правка, таймер, открыть задачу, удалить
 const tidOf=key=>key.startsWith("run:")?key.slice(4):(timeLog.find(x=>x._id===key)||{}).taskId||"";
 let trSkip=0;
