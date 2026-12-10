@@ -47,3 +47,11 @@ begin
     alter publication supabase_realtime add table public.docs;
   end if;
 end $$;
+
+-- updated_at всегда свежий, кто бы ни писал (приложение, MCP, SQL агентов):
+-- по нему приложение догружает только изменённые документы.
+create or replace function public.docs_touch() returns trigger
+language plpgsql set search_path = '' as $$
+begin new.updated_at := now(); return new; end $$;
+create or replace trigger docs_touch before insert or update on public.docs
+  for each row execute function public.docs_touch();

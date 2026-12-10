@@ -79,9 +79,8 @@
   }
   // Сверка с базой: только строки, изменённые после прошлой сверки (с запасом 2 мин на гонки),
   // плюс лёгкий список id, чтобы заметить удалённые.
-  // Включится, когда в базе будет триггер, который обновляет updated_at при любой записи
-  // (сейчас SQL агентов пишет data, не трогая updated_at, и такие изменения дельта бы пропустила).
-  const DELTA = false;
+  // Работает, потому что триггер docs_touch в базе ставит updated_at при любой записи (в т.ч. из SQL агентов).
+  const DELTA = true;
   let syncing = null;
   function sync() {
     if (!syncing) syncing = (DELTA && lastTs ? syncDelta() : loadAll()).finally(() => { syncing = null; });
