@@ -7,19 +7,31 @@
   let sb = null;
   let loaded = false;
 
-  // Кэш последних данных: при запуске сразу показываем его, потом сверяем с базой.
-  const CACHE_KEY = "radar-cache-v1";
+  // Кэш последних данных: при запуске сразу показываем его, потом догружаем только изменения.
+  // v2: {ts: самый свежий updated_at с сервера, rows}. По ts спрашиваем у базы только то, что поменялось.
+  const CACHE_KEY = "radar-cache-v2", OLD_KEYS = ["radar-cache-v1"];
+  let lastTs = null; // ISO updated_at последней сверки (серверное время)
   let saveTimer = null;
   function saveCache() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify([...docs.values()])); } catch {}
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: lastTs, rows: [...docs.values()] })); } catch {}
     }, 300);
   }
   function readCache() {
-    try { const a = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); return Array.isArray(a) ? a : null; } catch { return null; }
+    try {
+      const o = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (o && Array.isArray(o.rows)) return o;
+      const a = JSON.parse(localStorage.getItem(OLD_KEYS[0]) || "null"); // старый формат: без ts, сверим целиком
+      return Array.isArray(a) ? { ts: null, rows: a } : null;
+    } catch { return null; }
   }
-  function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch {} }
+  function clearCache() { try { localStorage.removeItem(CACHE_KEY); for (const k of OLD_KEYS) localStorage.removeItem(k); } catch {} }
+  // Есть ли сохранённая сессия Supabase (без сети): тогда показываем кэш, не дожидаясь проверки токена.
+  function hasStoredSession() {
+    try { for (let n = 0; n < localStorage.length; n++) { const k = localStorage.key(n); if (/^sb-.*-auth-token$/.test(k) && localStorage.getItem(k)) return true; } } catch {}
+    return false;
+  }
 
   const key = (c, i) => c + "/" + i;
   const snapDocs = (c) =>
@@ -27,8 +39,15 @@
       .filter((d) => d.collection === c)
       .map((d) => ({ id: d.id, data: () => d.data }));
 
+  // Уведомления копятся и уходят пачкой: 30 изменённых задач = одна перерисовка, а не 30.
+  const pending = new Set();
+  let flushQueued = false;
   function notify(c, i) {
-    for (const l of listeners) if (l.collection === c && (l.id == null || l.id === i)) l.fire();
+    for (const l of listeners) if (l.collection === c && (l.id == null || l.id === i)) pending.add(l);
+    if (!flushQueued && pending.size) {
+      flushQueued = true;
+      queueMicrotask(() => { flushQueued = false; const ls = [...pending]; pending.clear(); for (const l of ls) if (listeners.has(l)) l.fire(); });
+    }
   }
   function put(row) {
     const k = key(row.collection, row.id), data = row.data || {};
@@ -42,15 +61,46 @@
     if (docs.delete(key(c, i))) { saveCache(); if (loaded) notify(c, i); }
   }
 
+  const maxTs = (rows) => rows.reduce((m, r) => (r.updated_at && (!m || r.updated_at > m) ? r.updated_at : m), lastTs);
+  function finish(first) {
+    loaded = true;
+    saveCache();
+    if (first) for (const l of listeners) l.fire();
+  }
+  // Полная загрузка: только когда кэша нет.
   async function loadAll() {
-    const { data, error } = await sb.from("docs").select("collection,id,data");
+    const { data, error } = await sb.from("docs").select("collection,id,data,updated_at");
     if (error) throw error;
-    const seen = new Set();
-    const first = !loaded;
+    const first = !loaded, seen = new Set();
     for (const r of data) { seen.add(key(r.collection, r.id)); put(r); }
     for (const k of [...docs.keys()]) if (!seen.has(k)) { const d = docs.get(k); drop(d.collection, d.id); }
-    loaded = true;
-    if (first) for (const l of listeners) l.fire();
+    lastTs = maxTs(data);
+    finish(first);
+  }
+  // Сверка с базой: только строки, изменённые после прошлой сверки (с запасом 2 мин на гонки),
+  // плюс лёгкий список id, чтобы заметить удалённые.
+  // Включится, когда в базе будет триггер, который обновляет updated_at при любой записи
+  // (сейчас SQL агентов пишет data, не трогая updated_at, и такие изменения дельта бы пропустила).
+  const DELTA = false;
+  let syncing = null;
+  function sync() {
+    if (!syncing) syncing = (DELTA && lastTs ? syncDelta() : loadAll()).finally(() => { syncing = null; });
+    return syncing;
+  }
+  async function syncDelta() {
+    const since = new Date(Date.parse(lastTs) - 120000).toISOString();
+    const [ch, ids] = await Promise.all([
+      sb.from("docs").select("collection,id,data,updated_at").gte("updated_at", since),
+      sb.from("docs").select("collection,id"),
+    ]);
+    if (ch.error) throw ch.error;
+    if (ids.error) throw ids.error;
+    const first = !loaded;
+    for (const r of ch.data) put(r);
+    const seen = new Set(ids.data.map((r) => key(r.collection, r.id)));
+    for (const k of [...docs.keys()]) if (!seen.has(k)) { const d = docs.get(k); drop(d.collection, d.id); }
+    lastTs = maxTs(ch.data);
+    finish(first);
   }
 
   function subscribe() {
@@ -59,7 +109,7 @@
         if (p.eventType === "DELETE") drop(p.old.collection, p.old.id);
         else put(p.new);
       })
-      .subscribe((status) => { if (status === "SUBSCRIBED" && loaded) loadAll().catch(() => {}); });
+      .subscribe((status) => { if (status === "SUBSCRIBED" && loaded) sync().catch(() => {}); });
   }
 
   const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/-/g, "").slice(0, 20);
@@ -152,15 +202,19 @@
     if (!window.supabase || !cfg.url || !cfg.key) return null;
     sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
     window.radarSB = sb; // для Storage (картинки бэклога)
-    const { data } = await sb.auth.getSession();
-    const cached = data.session ? readCache() : null;
-    if (!data.session) { clearCache(); ready(); await loginForm(); }
-    if (cached && cached.length) {
-      // Сразу показываем кэш, а свежие данные подтягиваем в фоне.
-      for (const r of cached) docs.set(key(r.collection, r.id), r);
+    const cached = hasStoredSession() ? readCache() : null;
+    if (cached && cached.rows.length) {
+      // Сразу показываем кэш (без ожидания сети), а сессию и свежие данные проверяем в фоне.
+      for (const r of cached.rows) docs.set(key(r.collection, r.id), r);
+      lastTs = cached.ts || null;
       loaded = true;
-      loadAll().catch(() => {});
+      sb.auth.getSession().then(async ({ data }) => {
+        if (!data.session) { clearCache(); await loginForm(); lastTs = null; }
+        return sync();
+      }).catch(() => {});
     } else {
+      const { data } = await sb.auth.getSession();
+      if (!data.session) { clearCache(); ready(); await loginForm(); }
       try { await loadAll(); } catch { return null; }
     }
     subscribe();
@@ -169,10 +223,10 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") return;
       if (new Date().toDateString() !== day) location.reload();
-      else loadAll().catch(() => {});
+      else sync().catch(() => {});
     });
     // Страховка от уснувшего realtime: подтяжка раз в минуту, пока вкладка видна.
-    setInterval(() => { if (document.visibilityState === "visible") loadAll().catch(() => {}); }, 60000);
+    setInterval(() => { if (document.visibilityState === "visible") sync().catch(() => {}); }, 60000);
     return api;
   };
   // Снять экран загрузки: интерфейс показывается только когда есть что показать (или форма входа).
@@ -181,4 +235,22 @@
   window.radarSignOut = async () => { if (sb) { clearCache(); await sb.auth.signOut(); location.reload(); } };
 })();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  // Приложение открылось из кэша, а в фоне пришла новая версия: если человек ещё ничего не трогал
+  // (первые секунды после запуска), тихо перезагружаемся сразу, иначе при следующем возвращении в приложение.
+  let touched = false, upd = false, t = null;
+  addEventListener("pointerdown", () => { touched = true; }, { capture: true, once: true });
+  addEventListener("keydown", () => { touched = true; }, { capture: true, once: true });
+  const reload = () => {
+    try { const last = +sessionStorage.getItem("radar.autoReload") || 0; if (Date.now() - last < 30000) return; sessionStorage.setItem("radar.autoReload", Date.now()); } catch {}
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (!e.data || e.data.type !== "radar-updated") return;
+    upd = true;
+    clearTimeout(t);
+    t = setTimeout(() => { if (!touched && performance.now() < 10000 && document.visibilityState === "visible") reload(); }, 1200);
+  });
+  document.addEventListener("visibilitychange", () => { if (upd && document.visibilityState === "visible") reload(); });
+}
