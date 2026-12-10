@@ -1039,6 +1039,16 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .task.trk .tredit .trtime{width:68px;text-align:center;cursor:text}
 .trdate{cursor:pointer;min-width:110px;white-space:nowrap}
 .task.trk .tredit .trtime:focus,.trdate:focus-visible,.trdate:hover{background:var(--fld-f);outline:none}
+.task.trk .tredit .trnote-in{all:unset;box-sizing:border-box;width:100%;padding:2px 0 4px;font:inherit;font-size:14px;color:var(--fg);background:none;border:0;cursor:text}
+.task.trk .tredit .trnote-in::placeholder{color:var(--faint)}
+.task.trk .tredit .trf{align-items:flex-end;gap:12px 20px}
+.task.trk .tredit .trb{display:flex;gap:6px;align-items:center}
+.task.trk .tredit .trb button{height:36px;padding:0 14px}
+.task.trk .tredit .trdel{all:unset;box-sizing:border-box;margin-left:auto;height:36px;min-width:36px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13px}
+.task.trk .tredit .trdel:hover{background:var(--fld-f);color:var(--bad)}
+.task.trk .tredit .trdel.sure{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.task.trk .tredit .trdel .mico{color:currentColor}
+.trnote{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:2px;overflow-wrap:anywhere}
 .trplus{font-size:10px;color:var(--faint);vertical-align:4px}
 .dpop{position:fixed;z-index:90;width:252px;padding:10px;border-radius:12px;background:var(--raised);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.35);color:var(--fg);font-size:13px}
 .dph{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
@@ -1052,7 +1062,7 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .dpg button.tod{color:var(--today,#eb5757);font-weight:600}
 .dpg button.sel{background:var(--fg);color:var(--bg);font-weight:600}
 .dpg button:disabled{color:var(--faint);opacity:.45;cursor:default;background:none}
-@media (max-width:520px){.task.trk .tredit .trtime,.trdate{font-size:16px;height:40px}.trf{flex-direction:column}}
+@media (max-width:520px){.task.trk .tredit .trtime,.trdate,.task.trk .tredit .trnote-in{font-size:16px}.task.trk .tredit .trtime,.trdate{height:40px}.task.trk .tredit .trf{flex-direction:row;flex-wrap:wrap;gap:12px 8px}.task.trk .tredit .trdt{flex:1 1 100%}.task.trk .tredit .trdt .trdate{flex:1}.task.trk .tredit .trdt .trtime{width:80px}.task.trk .tredit .trb button{height:40px}}
 /* All tracks: таймлайн дня, как в монтажке — дорожки, параллельные треки на отдельных линиях, цвет по типу */
 .tl{--call-c:var(--call);--design-c:#9b7cf0;--review-c:#3f9fe0;--research-c:#4fb08a;--other-c:#8f8e89;margin:0 0 6px;padding:6px 10px 14px;border-bottom:1px solid var(--line)}
 .tday .tlseg,.tday li.trk,.tday .tlleg span{transition:opacity .15s}
@@ -1424,8 +1434,8 @@ const r2=m=>Math.round(m*100)/100,countedS=(x,r)=>!r||(x.start||"")>=r,p2=n=>Str
 const hmS=ms=>{const d=new Date(ms);return `${p2(d.getHours())}:${p2(d.getMinutes())}`};
 const dateOf=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
 function bumpTracked(taskId,delta){const t=tasks.find(x=>x.id===taskId);if(!t||!delta||!db)return;const v=Math.max(0,r2((t.tracked||0)+delta));t.tracked=v;db.collection("tasks").doc(taskId).update({tracked:v}).catch(()=>{})}
-function editSession(id,st,en){const i=timeLog.findIndex(x=>x._id===id),old=timeLog[i];if(!old||!(en>st)||!db)return false;
-  const next={...old,start:new Date(st).toISOString(),end:new Date(en).toISOString(),minutes:r2((en-st)/60000),date:dateOf(st)};delete next._id;
+function editSession(id,st,en,note){const i=timeLog.findIndex(x=>x._id===id),old=timeLog[i];if(!old||!(en>st)||!db)return false;
+  const next={...old,start:new Date(st).toISOString(),end:new Date(en).toISOString(),minutes:r2((en-st)/60000),date:dateOf(st)};if(note!==undefined){if(note)next.note=note;else delete next.note}delete next._id;
   timeLog[i]={...next,_id:id};db.collection("time").doc(id).set(next).catch(()=>{});
   const t=tasks.find(x=>x.id===old.taskId);if(t)bumpTracked(old.taskId,(countedS(next,t.resetAt)?next.minutes:0)-(countedS(old,t.resetAt)?old.minutes||0:0));return true}
 function deleteSession(id){const i=timeLog.findIndex(x=>x._id===id),old=timeLog[i];if(!old||!db)return;timeLog.splice(i,1);db.collection("time").doc(id).delete().catch(()=>{});
@@ -1459,9 +1469,9 @@ function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")ret
   const head=k=>{const d=new Date(k+"T12:00:00"),w=d.toLocaleDateString("en-US",{weekday:"long"})+", "+d.toLocaleDateString("en-US",{month:"long",day:"numeric"});return k===today?"Today, "+w:k===addD(today,-1)?"Yesterday, "+w:w};
   const union=iv=>{iv.sort((a,b)=>a[0]-b[0]);let sum=0,cs=-Infinity,ce=-Infinity;for(const [a,b] of iv){if(a>ce){if(ce>cs)sum+=ce-cs;cs=a;ce=b}else if(b>ce)ce=b}return (ce>cs?sum+ce-cs:sum)/60000};
   const dt=(nm,ms,lab)=>`<div class="trdt"><span class="trlab">${lab}</span><div class="trpair"><input type="hidden" name="${nm}d" value="${dateOf(ms)}"><button type="button" class="trdate" data-dp="${nm}d">${dpLabel(dateOf(ms))}</button><input type="text" name="${nm}" class="trtime" value="${hmS(ms)}" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="${lab} time"></div></div>`;
-  const editor=(id,stm,enm,run)=>`<form class="tredit" data-tr="${esc(id)}"><div class="trf">${dt("a",stm,"Start")}${run?"":dt("b",enm,"End")}</div><p class="trerr" role="alert" hidden></p><div class="trb"><button type="submit" class="trsave">Save</button><button type="button" class="trcancel">Cancel</button>${run?"":`<button type="button" class="trdel${trSure?" sure":""}">${trSure?"Delete this track?":"Delete"}</button>`}</div></form>`;
+  const editor=(id,stm,enm,run,note)=>`<form class="tredit" data-tr="${esc(id)}">${run?"":`<input type="text" name="note" class="trnote-in" value="${esc(note||"")}" placeholder="Add a description" autocomplete="off" maxlength="500">`}<div class="trf">${dt("a",stm,"Start")}${run?"":dt("b",enm,"End")}<div class="trb"><button type="submit" class="trsave">Save</button><button type="button" class="trcancel">Cancel</button></div>${run?"":`<button type="button" class="trdel${trSure?" sure":""}" aria-label="${trSure?"Click again to delete this track":"Delete track"}" title="${trSure?"Click again to delete":"Delete track"}">${TR_DEL}${trSure?"<span>Delete?</span>":""}</button>`}</div><p class="trerr" role="alert" hidden></p></form>`;
   // вёрстка как у Tasks: секции дней, строки li.task, справа время
-  const row=(key,title,project,range,dur,edit,run,type)=>{const op=trOpen===key;return `<li class="task trk${run?" running":""}${op?" open":""}${trMenu&&trMenu.key===key?" menued":""}" data-trk="${esc(key)}" data-ty="${tlType(type)}" data-tid="${esc(tidOf(key))}"><span class="trico" aria-hidden="true">${TYPE_ICO[type]?`<svg class="tico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${TYPE_ICO[type]}</svg>`:tico("watch")}</span><button type="button" class="thead" data-tr="${esc(key)}" aria-expanded="${op}"><span class="title">${esc(title)}${project?`<span class="tproj">${esc(project)}</span>`:""}<span class="trm">${range}</span></span><span class="right"><span class="est"><span class="trr">${range}</span><span class="trdur">${dur}</span></span></span></button>${op?`<div class="tdetail">${edit}</div>`:""}</li>`};
+  const row=(key,title,project,range,dur,edit,run,type,note)=>{const op=trOpen===key;return `<li class="task trk${run?" running":""}${op?" open":""}${trMenu&&trMenu.key===key?" menued":""}" data-trk="${esc(key)}" data-ty="${tlType(type)}" data-tid="${esc(tidOf(key))}"><span class="trico" aria-hidden="true">${TYPE_ICO[type]?`<svg class="tico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${TYPE_ICO[type]}</svg>`:tico("watch")}</span><button type="button" class="thead" data-tr="${esc(key)}" aria-expanded="${op}"><span class="title">${esc(title)}${project?`<span class="tproj">${esc(project)}</span>`:""}${note?`<span class="trnote">${esc(note)}</span>`:""}<span class="trm">${range}</span></span><span class="right"><span class="est"><span class="trr">${range}</span><span class="trdur">${dur}</span></span></span></button>${op?`<div class="tdetail">${edit}</div>`:""}</li>`};
   L.innerHTML=keys.map(k=>{const rs=runs.filter(t=>dateOf(Date.parse(t.timerAt))===k),xs=days[k].sort((a,b)=>a.start<b.start?1:-1);
     const iv=[...xs.map(x=>[Date.parse(x.start),x.end?Date.parse(x.end):Date.parse(x.start)+(x.minutes||0)*60000]),...rs.map(t=>[Date.parse(t.timerAt),now])];
     const cids=new Set(xs.map(x=>x.callId).filter(Boolean)),fd=feed.find(f=>f.id===k||f.date===k);
@@ -1471,18 +1481,18 @@ function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")ret
       ...gcalls.map(c=>({key:"g:"+c.id,s:Date.parse(c.start),e:Date.parse(c.end),title:c.title||"Call",ty:"call",gran:true,url:c.url||""}))];
     return `<details class="sec daysec" open><summary><span class="dlab">${hl(head(k))} · ${xs.length+rs.length}</span><span class="esum dsum"><span class="dtr">${fmtSpent(union(iv))}</span></span></summary><div class="tframe tday">${dayTimeline(k,tli)}<ul class="rows tlist">${
       rs.map(t=>{const stm=Date.parse(t.timerAt),id="run:"+t.id;return row(id,t.title,t.project,`${hmS(stm)}–now`,`<span class="trd on" data-sclock="${stm}">${clockF((now-stm)/60000)}</span>`,editor(id,stm,now,true),true,t.type)}).join("")+
-      xs.map(x=>{const stm=Date.parse(x.start),enm=x.end?Date.parse(x.end):stm+(x.minutes||0)*60000,t=byId.get(x.taskId);const dd=Math.round((Date.parse(dateOf(enm)+"T12:00:00")-Date.parse(dateOf(stm)+"T12:00:00"))/864e5);return row(x._id,t?.title||x.title||"Deleted task",t?.project||x.project,`${hmS(stm)}–${hmS(enm)}${dd>0?` <sup class="trplus">+${dd}</sup>`:""}`,fmtSpent(x.minutes||0),editor(x._id,stm,enm,false),false,t?.type??x.type)}).join("")}</ul></div></details>`}).join("")}
+      xs.map(x=>{const stm=Date.parse(x.start),enm=x.end?Date.parse(x.end):stm+(x.minutes||0)*60000,t=byId.get(x.taskId);const dd=Math.round((Date.parse(dateOf(enm)+"T12:00:00")-Date.parse(dateOf(stm)+"T12:00:00"))/864e5);return row(x._id,t?.title||x.title||"Deleted task",t?.project||x.project,`${hmS(stm)}–${hmS(enm)}${dd>0?` <sup class="trplus">+${dd}</sup>`:""}`,fmtSpent(x.minutes||0),editor(x._id,stm,enm,false,x.note),false,t?.type??x.type,x.note)}).join("")}</ul></div></details>`}).join("")}
 setInterval(()=>{for(const el of document.querySelectorAll("[data-sclock]"))el.textContent=clockF((Date.now()-+el.dataset.sclock)/60000)},1000);
 $("trackList").addEventListener("click",e=>{if(Date.now()<trSkip)return;const sg=e.target.closest(".tlseg");if(sg){if(sg.dataset.url){open(sg.dataset.url,"_blank","noopener");return}
     const id=sg.dataset.tlk;trOpen=trOpen===id?null:id;trSure=false;renderTracks(true);if(trOpen)requestAnimationFrame(()=>document.querySelector(`li.trk[data-trk="${CSS.escape(id)}"]`)?.scrollIntoView({block:"nearest",behavior:"smooth"}));return}
   const h=e.target.closest(".trk .thead");if(h){const id=h.dataset.tr;trOpen=trOpen===id?null:id;trSure=false;renderTracks(true);return}
   if(e.target.closest(".trcancel")){trOpen=null;trSure=false;renderTracks(true);return}
-  const del=e.target.closest(".trdel");if(del){if(!trSure){trSure=true;del.classList.add("sure");del.textContent="Delete this track?";return}deleteSession(trOpen);trOpen=null;trSure=false;renderTracks(true);renderTasks();renderTimer()}});
+  const del=e.target.closest(".trdel");if(del){if(!trSure){trSure=true;del.classList.add("sure");del.insertAdjacentHTML("beforeend","<span>Delete?</span>");del.title="Click again to delete";return}deleteSession(trOpen);trOpen=null;trSure=false;renderTracks(true);renderTasks();renderTimer()}});
 $("trackList").addEventListener("submit",e=>{e.preventDefault();const f=e.target,id=f.dataset.tr,err=m=>{const p=f.querySelector(".trerr");p.textContent=m;p.hidden=false};
   const tm=v=>{const m=String(v).trim().match(/^(\d{1,2})[:.\s]?(\d{2})$/);return m&&+m[1]<24&&+m[2]<60?`${p2(+m[1])}:${m[2]}`:null};
   const at=(d,t)=>t?new Date(`${d}T${t}:00`).getTime():NaN,stm=at(f.ad.value,tm(f.a.value));if(isNaN(stm))return err("Check the start time, like 14:30");
   if(id.startsWith("run:")){const t=tasks.find(x=>x.id===id.slice(4));if(!t||!t.timerAt)return;if(!(stm<Date.now()))return err("Start must be in the past");saveTimer(t,{timerAt:new Date(stm).toISOString()})}
-  else{const enm=at(f.bd.value,tm(f.b.value));if(isNaN(enm))return err("Check the end time, like 15:30");if(enm<=stm)return err("End must be after start");if(enm-stm>2*864e5)return err("A track can't be longer than two days");if(enm>Date.now()+6e4)return err("End can't be in the future");if(!editSession(id,stm,enm))return err("Couldn't save. Check the times")}
+  else{const enm=at(f.bd.value,tm(f.b.value));if(isNaN(enm))return err("Check the end time, like 15:30");if(enm<=stm)return err("End must be after start");if(enm-stm>2*864e5)return err("A track can't be longer than two days");if(enm>Date.now()+6e4)return err("End can't be in the future");if(!editSession(id,stm,enm,f.note.value.trim()))return err("Couldn't save. Check the times")}
   trOpen=null;renderTracks(true);renderTasks();renderTimer()});
 
 
