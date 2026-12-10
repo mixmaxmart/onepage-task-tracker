@@ -1027,6 +1027,25 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .task.trk .thead{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .trmenu .nico,.trmenu .mico{color:var(--muted);width:16px;height:16px;justify-self:center}
 .trmenu .del .mico{color:currentColor}
+/* All tracks: таймлайн дня, как в монтажке — дорожки, параллельные треки на отдельных линиях, цвет по типу */
+.tl{--call-c:var(--call);--design-c:#9b7cf0;--review-c:#3f9fe0;--research-c:#4fb08a;--other-c:#8f8e89;margin:12px -10px 0;padding:12px 18px 14px;border-radius:10px;background:var(--raised)}
+.tl+.tframe{margin-top:8px}
+.tlax{position:relative;height:16px;margin:0 0 6px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.tlax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.tlax span:first-child{transform:none}.tlax span:last-child{transform:translateX(-100%)}
+.tllanes{position:relative;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:calc(100% / var(--h)) 100%;border-right:1px solid var(--line)}
+.tlseg{all:unset;box-sizing:border-box;position:absolute;height:24px;min-width:3px;border-radius:5px;padding:0 6px;font-size:11px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:clip;cursor:pointer;color:var(--fg);background:color-mix(in srgb,var(--c) 24%,var(--raised));box-shadow:inset 2px 0 0 var(--c)}
+.tlseg:hover,.tlseg:focus-visible,.tlseg.on{background:color-mix(in srgb,var(--c) 40%,var(--raised))}
+.tlseg:focus-visible{outline:2px solid var(--accent)}
+.tlseg.call{--c:var(--call-c)}.tlseg.design{--c:var(--design-c)}.tlseg.review{--c:var(--review-c)}.tlseg.research{--c:var(--research-c)}.tlseg.other{--c:var(--other-c)}
+.tlseg.gran{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 24%,var(--raised)) 0 5px,color-mix(in srgb,var(--c) 14%,var(--raised)) 5px 10px)}
+.tlseg.running{box-shadow:inset 2px 0 0 var(--c),inset -2px 0 0 var(--act)}
+.tlnow{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--today,#eb5757);border-radius:1px;pointer-events:none}
+.tlleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--muted)}
+.tlleg span{display:inline-flex;align-items:center;gap:6px}
+.tlleg i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.tlleg b{font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums}
+@media (max-width:520px){.tl{padding:10px 12px 12px}.tlseg{font-size:10px;padding:0 4px}.tlax .odd{display:none}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="chev" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -1387,6 +1406,23 @@ function deleteSession(id){const i=timeLog.findIndex(x=>x._id===id),old=timeLog[
 var trOpen=null,trSure=false,trMenu=null;
 // иконки по типу задачи (Nucleo UI glyph-duo 18): звонок, ресёрч, ревью, дизайн; без типа — секундомер
 const TYPE_ICO={"call": "<path d=\"M15.6 11.4946L12.674 10.1956C11.961 9.87858 11.123 10.0816 10.634 10.6896L9.39952 11.8784C8.09252 11.0244 6.97652 9.90743 6.12252 8.59843L7.32614 7.36907C7.93514 6.88107 8.13914 6.04207 7.82314 5.32907L6.52314 2.40107C6.18014 1.62907 5.33814 1.22307 4.51914 1.43407L2.54452 1.94843C1.69852 2.16843 1.15152 2.98843 1.27152 3.85543C2.20552 10.5044 7.50052 15.8004 14.1515 16.7344C14.2315 16.7454 14.3095 16.7504 14.3875 16.7504C15.1615 16.7504 15.8555 16.2284 16.0565 15.4604L16.566 13.4966C16.777 12.6796 16.371 11.8376 15.6 11.4946Z\" fill=\"currentColor\"></path>", "research": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M1.5 7.75C1.5 4.29829 4.29829 1.5 7.75 1.5C11.2017 1.5 14 4.29829 14 7.75C14 11.2017 11.2017 14 7.75 14C4.29829 14 1.5 11.2017 1.5 7.75Z\" fill=\"currentColor\" fill-opacity=\"0.4\"></path><path d=\"M11.6073 12.668L15.2196 16.2803C15.5125 16.5732 15.9874 16.5732 16.2803 16.2803C16.5732 15.9874 16.5732 15.5126 16.2803 15.2197L12.668 11.6073C12.3581 12.0018 12.0018 12.3581 11.6073 12.668Z\" fill=\"currentColor\"></path>", "review": "<path opacity=\"0.4\" d=\"M16.6085 7.51709C15.547 5.64359 13.1476 3 9.00008 3C4.85258 3 2.45318 5.64359 1.39218 7.51709C0.865777 8.44579 0.865777 9.55421 1.39168 10.4829C2.45318 12.3564 4.85258 15 9.00008 15C13.1476 15 15.547 12.3564 16.608 10.4829C17.1344 9.55471 17.1344 8.44579 16.6085 7.51709Z\" fill=\"currentColor\"></path><path d=\"M9 12C10.6568 12 12 10.657 12 9C12 7.343 10.6568 6 9 6C7.3432 6 6 7.343 6 9C6 10.657 7.3432 12 9 12Z\" fill=\"currentColor\"></path>", "design": "<path d=\"m6.9995,15.75c-.1016,0-.2051-.0205-.3042-.0645-2.3521-1.0454-4.4219-3.2959-5.2725-5.7329-.6499-1.8618-.5503-3.6943.2871-5.2998C3.5405,1.145,7.7754,1.3647,10.8481,2.6191c.3833.1567.5674.5942.4106.978-.1567.3833-.5942.5674-.978.4106-.9009-.3672-5.4829-2.0312-7.2407,1.3389-.8101,1.5527-.5562,3.0933-.2007,4.1118.7095,2.0327,2.5039,3.9844,4.4653,4.856.3784.1685.5488.6118.3809.9902-.1245.2793-.3984.4453-.686.4453Z\" fill=\"currentColor\" opacity=\".4\"></path><path d=\"m13.0723,14.6353c-1.4004,0-2.7812-.5439-3.4858-1.0098-.3457-.2285-.4404-.6938-.2119-1.0391.2275-.3462.6924-.4414,1.0391-.2119.7729.5107,2.4575,1.0103,3.6128.6182.5884-.1987.9819-.604,1.2026-1.2393.9541-2.7432-1.2734-5.1479-2.2749-6.0542-.3076-.2778-.3311-.752-.0532-1.0591.2773-.3091.7534-.3311,1.0591-.0532,2.5483,2.3052,3.5522,5.1685,2.686,7.6597-.3726,1.0708-1.1123,1.8203-2.1392,2.1675-.4624.1562-.9497.2212-1.4346.2212Z\" fill=\"currentColor\" opacity=\".4\"></path><path d=\"m14.8906,2.8633c-.1094-.5781-.437-1.0786-.9229-1.4097-1.002-.6836-2.3755-.4243-3.0527.5698l-3.9004,5.4712c-.0493.0693-.0806.1504-.0898.2349l-.3472,3.1406c-.019.1738.0537.3452.1924.4517.0889.0684.1963.1035.3047.1035.061,0,.1221-.0112.1807-.0337l3.1582-1.2236c.0908-.0352.1699-.0967.2266-.1763l3.9062-5.4795c.3311-.4858.4531-1.0713.3442-1.6489Z\" fill=\"currentColor\"></path>"};
+// Таймлайн дня: ось часов (по умолчанию 8–24, шире если треки выходят за край), дорожки — параллельные треки на отдельных линиях.
+// Звонки из Granola (feed), которых ещё нет в треках, тоже рисуются — штриховкой; клик открывает заметку.
+const TL_TYPES=[["call","Calls"],["design","Design"],["review","Review"],["research","Research"],["other","Other"]];
+function dayTimeline(k,items){if(!items.length)return "";const d0=new Date(k+"T00:00:00").getTime(),H=36e5;
+  let a=8,b=24;for(const x of items){a=Math.min(a,Math.floor((x.s-d0)/H));b=Math.max(b,Math.ceil((x.e-d0)/H))}a=Math.max(0,a);b=Math.min(b,a+30);
+  const n=b-a,pos=ms=>Math.max(0,Math.min(100,(ms-d0-a*H)/(n*H)*100));
+  const ends=[],segs=items.slice().sort((p,q)=>p.s-q.s||q.e-p.e).map(x=>{let l=ends.findIndex(e=>e<=x.s);if(l<0){l=ends.length;ends.push(0)}ends[l]=Math.max(x.e,x.s+60000);return {...x,l}});
+  const lane=24,gap=4,hgt=ends.length*lane+(ends.length-1)*gap,step=n>12?2:1;
+  let ax="";for(let h=a;h<=b;h+=step)ax+=`<span class="${((h-a)/step)%2?"odd":""}" style="left:${(h-a)/n*100}%">${h===24?24:h%24}:00</span>`;
+  const now=Date.now(),nowL=k===today&&now>d0+a*H&&now<d0+b*H?`<span class="tlnow" style="left:${pos(now)}%"></span>`:"";
+  const used=new Set(segs.map(x=>x.ty));
+  return `<div class="tl" style="--h:${n}"><div class="tlax" aria-hidden="true">${ax}</div><div class="tllanes" style="height:${hgt}px">${segs.map(x=>{const L=pos(x.s),W=Math.max(pos(x.e)-L,.2);
+    const tip=`${x.title}${x.project?" · "+x.project:""} · ${hmS(x.s)}–${x.run?"now":hmS(x.e)}${x.gran?" · Granola":""}`;
+    return `<button type="button" class="tlseg ${x.ty}${x.gran?" gran":""}${x.run?" running":""}${trOpen===x.key?" on":""}" style="left:${L}%;width:${W}%;top:${x.l*(lane+gap)}px" ${x.url?`data-url="${esc(x.url)}"`:`data-tlk="${esc(x.key)}"`} title="${esc(tip)}" aria-label="${esc(tip)}">${esc(x.title)}</button>`}).join("")}${nowL}</div>
+    <div class="tlleg">${TL_TYPES.filter(([t])=>used.has(t)).map(([t,l])=>`<span style="--c:var(--${t}-c)"><i></i>${l}<b>${fmtSpent(tlUnion(items.filter(x=>x.ty===t)))}</b></span>`).join("")}</div></div>`}
+const tlUnion=xs=>{const iv=xs.map(x=>[x.s,x.e]).sort((p,q)=>p[0]-q[0]);let sum=0,cs=0,ce=-Infinity;for(const [a,b] of iv){if(a>ce){if(ce>cs)sum+=ce-cs;cs=a;ce=b}else if(b>ce)ce=b}return (ce>cs?sum+ce-cs:sum)/60000};
+const tlType=t=>t==="call"||t==="design"||t==="review"||t==="research"?t:"other";
 function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")return;if(trOpen&&!force)return;// не сбивать открытую правку
   const runs=tasks.filter(t=>t.timerAt&&st(t)!=="removed").sort((a,b)=>a.timerAt<b.timerAt?1:-1),byId=new Map(tasks.map(t=>[t.id,t])),days={},now=Date.now();
   for(const x of timeLog)if(x.start&&x.taskId)(days[x.date]||(days[x.date]=[])).push(x);
@@ -1400,11 +1436,18 @@ function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")ret
   const row=(key,title,project,range,dur,edit,run,type)=>{const op=trOpen===key;return `<li class="task trk${run?" running":""}${op?" open":""}${trMenu&&trMenu.key===key?" menued":""}" data-trk="${esc(key)}" data-tid="${esc(tidOf(key))}"><span class="trico" aria-hidden="true">${TYPE_ICO[type]?`<svg class="tico" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">${TYPE_ICO[type]}</svg>`:tico("watch")}</span><button type="button" class="thead" data-tr="${esc(key)}" aria-expanded="${op}"><span class="title">${esc(title)}${project?`<span class="tproj">${esc(project)}</span>`:""}<span class="trm">${range}</span></span><span class="right"><span class="est"><span class="trr">${range}</span><span class="trdur">${dur}</span></span></span></button>${op?`<div class="tdetail">${edit}</div>`:""}</li>`};
   L.innerHTML=keys.map(k=>{const rs=runs.filter(t=>dateOf(Date.parse(t.timerAt))===k),xs=days[k].sort((a,b)=>a.start<b.start?1:-1);
     const iv=[...xs.map(x=>[Date.parse(x.start),x.end?Date.parse(x.end):Date.parse(x.start)+(x.minutes||0)*60000]),...rs.map(t=>[Date.parse(t.timerAt),now])];
-    return `<details class="sec daysec" open><summary><span class="dlab">${hl(head(k))} · ${xs.length+rs.length}</span><span class="esum dsum"><span class="dtr">${fmtSpent(union(iv))}</span></span></summary><div class="tframe"><ul class="rows tlist">${
+    const cids=new Set(xs.map(x=>x.callId).filter(Boolean)),fd=feed.find(f=>f.id===k||f.date===k);
+    const gcalls=(fd?.calls||[]).filter(c=>c.start&&c.end&&!cids.has(c.id)&&!xs.some(x=>Math.abs(Date.parse(x.start)-Date.parse(c.start))<3e5&&(x.type==="call"||String(x.taskId).startsWith("call:"))));
+    const tli=[...rs.map(t=>({key:"run:"+t.id,s:Date.parse(t.timerAt),e:now,title:t.title,project:t.project,ty:tlType(t.type),run:true})),
+      ...xs.map(x=>{const s0=Date.parse(x.start),t=byId.get(x.taskId);return {key:x._id,s:s0,e:x.end?Date.parse(x.end):s0+(x.minutes||0)*60000,title:t?.title||x.title||"Deleted task",project:t?.project||x.project,ty:tlType(t?.type??x.type??(String(x.taskId).startsWith("call:")?"call":null))}}),
+      ...gcalls.map(c=>({key:"g:"+c.id,s:Date.parse(c.start),e:Date.parse(c.end),title:c.title||"Call",ty:"call",gran:true,url:c.url||""}))];
+    return `<details class="sec daysec" open><summary><span class="dlab">${hl(head(k))} · ${xs.length+rs.length}</span><span class="esum dsum"><span class="dtr">${fmtSpent(union(iv))}</span></span></summary>${dayTimeline(k,tli)}<div class="tframe"><ul class="rows tlist">${
       rs.map(t=>{const stm=Date.parse(t.timerAt),id="run:"+t.id;return row(id,t.title,t.project,`${hmS(stm)}–now`,`<span class="trd on" data-sclock="${stm}">${clockF((now-stm)/60000)}</span>`,editor(id,stm,now,true),true,t.type)}).join("")+
       xs.map(x=>{const stm=Date.parse(x.start),enm=x.end?Date.parse(x.end):stm+(x.minutes||0)*60000,t=byId.get(x.taskId);return row(x._id,t?.title||x.title||"Deleted task",t?.project||x.project,`${hmS(stm)}–${hmS(enm)}`,fmtSpent(x.minutes||0),editor(x._id,stm,enm,false),false,t?.type??x.type)}).join("")}</ul></div></details>`}).join("")}
 setInterval(()=>{for(const el of document.querySelectorAll("[data-sclock]"))el.textContent=clockF((Date.now()-+el.dataset.sclock)/60000)},1000);
-$("trackList").addEventListener("click",e=>{if(Date.now()<trSkip)return;const h=e.target.closest(".trk .thead");if(h){const id=h.dataset.tr;trOpen=trOpen===id?null:id;trSure=false;renderTracks(true);return}
+$("trackList").addEventListener("click",e=>{if(Date.now()<trSkip)return;const sg=e.target.closest(".tlseg");if(sg){if(sg.dataset.url){open(sg.dataset.url,"_blank","noopener");return}
+    const id=sg.dataset.tlk;trOpen=trOpen===id?null:id;trSure=false;renderTracks(true);if(trOpen)requestAnimationFrame(()=>document.querySelector(`li.trk[data-trk="${CSS.escape(id)}"]`)?.scrollIntoView({block:"nearest",behavior:"smooth"}));return}
+  const h=e.target.closest(".trk .thead");if(h){const id=h.dataset.tr;trOpen=trOpen===id?null:id;trSure=false;renderTracks(true);return}
   if(e.target.closest(".trcancel")){trOpen=null;trSure=false;renderTracks(true);return}
   const del=e.target.closest(".trdel");if(del){if(!trSure){trSure=true;del.classList.add("sure");del.textContent="Delete this track?";return}deleteSession(trOpen);trOpen=null;trSure=false;renderTracks(true);renderTasks();renderTimer()}});
 $("trackList").addEventListener("submit",e=>{e.preventDefault();const f=e.target,id=f.dataset.tr,err=m=>{const p=f.querySelector(".trerr");p.textContent=m;p.hidden=false};
@@ -1434,7 +1477,7 @@ function openTrMenu(key,x,y){closeTrMenu();const run=key.startsWith("run:"),t=ta
 document.addEventListener("pointerdown",e=>{if(document.querySelector(".trmenu")&&!e.target.closest(".trmenu"))closeTrMenu()},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.querySelector(".trmenu"))closeTrMenu()});
 addEventListener("scroll",()=>{if(document.querySelector(".trmenu"))closeTrMenu()},true);
-$("trackList").addEventListener("contextmenu",e=>{const li=e.target.closest("li.trk");if(!li||e.target.closest("input,a"))return;e.preventDefault();openTrMenu(li.dataset.trk,e.clientX,e.clientY)});
+$("trackList").addEventListener("contextmenu",e=>{const sg=e.target.closest(".tlseg[data-tlk]");if(sg){e.preventDefault();openTrMenu(sg.dataset.tlk,e.clientX,e.clientY);return}const li=e.target.closest("li.trk");if(!li||e.target.closest("input,a"))return;e.preventDefault();openTrMenu(li.dataset.trk,e.clientX,e.clientY)});
 {let lp=null;$("trackList").addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;const li=e.target.closest("li.trk");if(!li||e.target.closest("input,button.trsave,.tredit"))return;const x=e.clientX,y=e.clientY;
   lp={x,y,t:setTimeout(()=>{navigator.vibrate?.(10);trSkip=Date.now()+600;openTrMenu(li.dataset.trk,x,y);lp=null},480)}});
  $("trackList").addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8){clearTimeout(lp.t);lp=null}});
@@ -2148,7 +2191,7 @@ function flushSoon(){cancelAnimationFrame(soonF);soonF=0;const fs=[...soonQ];soo
   db.collection("pdocs").onSnapshot(s=>{pdocs=s.docs.map(d=>({id:d.id,...d.data()}));soon(renderProjects)},()=>{});
   db.collection("prefs").onSnapshot(s=>{prefs=s.docs.map(d=>({id:d.id,...d.data()}));soon(renderProjects);signMissing()},()=>{});
   $("ideabtn").disabled=!$("newidea").value.trim();
-  db.collection("feed").onSnapshot(s=>{feed=s.docs.map(d=>({id:d.id,...d.data()}));soon(renderFeed);soon(renderTasks)},()=>{});
+  db.collection("feed").onSnapshot(s=>{feed=s.docs.map(d=>({id:d.id,...d.data()}));soon(renderFeed);soon(renderTasks);soon(renderTracks)},()=>{});
   setInterval(()=>renderTasks(),60000);
   db.doc("meta/summary").onSnapshot(s=>{
     if(!s.exists)return;const m=s.data();
