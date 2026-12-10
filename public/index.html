@@ -1524,7 +1524,7 @@ $("trackList").addEventListener("input",e=>trDirty(e.target.closest(".tredit")))
 {const clr=()=>{for(const el of document.querySelectorAll("#trackList .tday.hl"))el.classList.remove("hl");for(const el of document.querySelectorAll("#trackList .hit"))el.classList.remove("hit")};
  $("trackList").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const box=e.target.closest(".tday");clr();if(!box)return;
   const seg=e.target.closest(".tlseg"),row=e.target.closest("li.trk"),leg=e.target.closest(".tlleg span[data-ty]");let k=null,ty=null;
-  if(seg){k=seg.dataset.k;ty=seg.dataset.ty}else if(row){k=row.dataset.trk;ty=row.dataset.ty}else if(leg)ty=leg.dataset.ty;else return;
+  if(seg){k=seg.dataset.k;ty=seg.dataset.ty}else if(row){k=row.dataset.trk;ty=row.dataset.ty}else return;// приглушает только ховер на трек; тип в итогах — просто фон
   const by=leg?"ty":"k";box.classList.add("hl");
   for(const el of box.querySelectorAll(".tlseg,li.trk")){const ek=el.dataset.k||el.dataset.trk;if(by==="k"?ek===k:el.dataset.ty===ty)el.classList.add("hit")}
   box.querySelector(`.tlleg span[data-ty="${ty}"]`)?.classList.add("hit")});
