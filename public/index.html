@@ -1051,6 +1051,14 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .task.trk .tredit .trdel .mico{color:currentColor}
 .trnote{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:2px;overflow-wrap:anywhere}
 .tllanes{cursor:crosshair;touch-action:pan-y}
+.tlseg{cursor:pointer}.tlst{pointer-events:none}
+.tlh{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:1;touch-action:none}
+.tlh.l{left:0}.tlh.r{right:0}
+.tlh::after{content:"";position:absolute;top:8px;bottom:8px;width:2px;border-radius:1px;background:var(--fg);opacity:0;transition:opacity .12s}
+.tlh.l::after{left:2px}.tlh.r::after{right:2px}
+.tlseg:hover .tlh::after,.tlseg.rs .tlh::after{opacity:.55}
+.tlseg.rs{background:color-mix(in srgb,var(--c) 58%,var(--raised));z-index:3}
+body.tlrs,body.tlrs *{cursor:ew-resize!important;user-select:none}
 .tlsel{position:absolute;top:0;bottom:0;border-radius:4px;background:color-mix(in srgb,var(--fg) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 40%,transparent);pointer-events:none;z-index:2;font-size:11px;line-height:30px;padding:0 6px;white-space:nowrap;overflow:hidden;color:var(--fg);font-variant-numeric:tabular-nums}
 .tlpick{position:fixed;z-index:90;width:300px;max-width:calc(100vw - 16px);padding:6px;border-radius:12px;background:var(--raised);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.35);color:var(--fg);font-size:14px}
 .tlph{padding:6px 8px 4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -1474,7 +1482,7 @@ function dayTimeline(k,items){if(!items.length)return "";const d0=new Date(k+"T0
   const used=new Set(segs.map(x=>x.ty));
   return `<div class="tl" style="--h:${n}"><div class="tlax" aria-hidden="true">${ax}</div><div class="tllanes" style="height:${hgt}px" data-t0="${d0+a*H}" data-span="${n*H}" title="Drag across an empty spot to add a track">${segs.map(x=>{const L=pos(x.s),W=Math.max(pos(x.e)-L,.2);
     const tip=`${x.title}${x.project?" · "+x.project:""} · ${hmS(x.s)}–${x.run?"now":hmS(x.e)}${x.gran?" · Granola":""}`;
-    return `<button type="button" class="tlseg ${x.ty}${x.gran?" gran":""}${x.run?" running":""}${trOpen===x.key?" on":""}" style="left:calc(${L}% + 1px);width:max(3px,calc(${W}% - 2px));top:${x.l*(lane+gap)}px" data-ty="${x.ty}" data-k="${esc(x.key)}" ${x.url?`data-url="${esc(x.url)}"`:`data-tlk="${esc(x.key)}"`} title="${esc(tip)}" aria-label="${esc(tip)}">${esc(x.title)}</button>`}).join("")}${nowL}</div>
+    return `<button type="button" class="tlseg ${x.ty}${x.gran?" gran":""}${x.run?" running":""}${trOpen===x.key?" on":""}" style="left:calc(${L}% + 1px);width:max(3px,calc(${W}% - 2px));top:${x.l*(lane+gap)}px" data-ty="${x.ty}" data-k="${esc(x.key)}" ${x.url?`data-url="${esc(x.url)}"`:`data-tlk="${esc(x.key)}"`} title="${esc(tip)}" aria-label="${esc(tip)}">${x.gran?"":`<span class="tlh l" data-edge="l"></span>${x.run?"":`<span class="tlh r" data-edge="r"></span>`}`}<span class="tlst">${esc(x.title)}</span></button>`}).join("")}${nowL}</div>
     <div class="tlleg">${TL_TYPES.filter(([t])=>used.has(t)).map(([t,l])=>`<span data-ty="${t}" style="--c:var(--${t}-c)"><i></i>${l}<b>${fmtSpent(tlUnion(items.filter(x=>x.ty===t)))}</b></span>`).join("")}</div></div>`}
 const tlUnion=xs=>{const iv=xs.map(x=>[x.s,x.e]).sort((p,q)=>p[0]-q[0]);let sum=0,cs=0,ce=-Infinity;for(const [a,b] of iv){if(a>ce){if(ce>cs)sum+=ce-cs;cs=a;ce=b}else if(b>ce)ce=b}return (ce>cs?sum+ce-cs:sum)/60000};
 const tlType=t=>t==="call"||t==="design"||t==="review"||t==="research"?t:"other";
@@ -1573,6 +1581,21 @@ $("trackList").addEventListener("pointerup",e=>{if(!tlSel||tlSel.done||e.pointer
 $("trackList").addEventListener("pointercancel",()=>{if(tlSel&&!tlSel.done)closeTlPick()});
 document.addEventListener("pointerdown",e=>{if(tlSel?.done&&!e.target.closest(".tlpick"))closeTlPick()},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tlSel)closeTlPick()});
+// Ресайз трека за края: левый край — начало, правый — конец (шаг 5 минут); у идущего таймера только начало
+let tlRs=null;
+$("trackList").addEventListener("pointerdown",e=>{const h=e.target.closest(".tlh");if(!h||e.button)return;const seg=h.closest(".tlseg"),L=seg.closest(".tllanes"),key=seg.dataset.k;
+  let a,b;if(key.startsWith("run:")){const t=tasks.find(x=>x.id===key.slice(4));if(!t?.timerAt)return;a=Date.parse(t.timerAt);b=Date.now()}
+  else{const x=timeLog.find(z=>z._id===key);if(!x)return;a=Date.parse(x.start);b=x.end?Date.parse(x.end):a+(x.minutes||0)*6e4}
+  e.preventDefault();e.stopPropagation();L.setPointerCapture(e.pointerId);
+  tlRs={L,seg,key,edge:h.dataset.edge,a0:a,b0:b,a,b,id:e.pointerId};seg.classList.add("rs");document.body.classList.add("tlrs")},true);
+$("trackList").addEventListener("pointermove",e=>{if(!tlRs||e.pointerId!==tlRs.id)return;const {L,seg}=tlRs,t0=+L.dataset.t0,sp=+L.dataset.span,m=snap5(tlMsAt(L,e.clientX)),now=Date.now();
+  if(tlRs.edge==="l")tlRs.a=Math.max(t0,Math.min(m,tlRs.b-3e5));else tlRs.b=Math.min(now,Math.max(m,tlRs.a+3e5),t0+sp);
+  const a=tlRs.a,b=tlRs.key.startsWith("run:")?now:tlRs.b;seg.style.left=`calc(${(a-t0)/sp*100}% + 1px)`;seg.style.width=`max(3px,calc(${(b-a)/sp*100}% - 2px))`;
+  seg.querySelector(".tlst").textContent=`${hmS(a)}–${tlRs.key.startsWith("run:")?"now":hmS(b)}`},true);
+function tlRsEnd(e){if(!tlRs||e.pointerId!==tlRs.id)return;const r=tlRs;tlRs=null;document.body.classList.remove("tlrs");trSkip=Date.now()+400;
+  if(e.type==="pointerup"&&(r.a!==r.a0||r.b!==r.b0)){if(r.key.startsWith("run:")){const t=tasks.find(x=>x.id===r.key.slice(4));if(t)saveTimer(t,{timerAt:new Date(r.a).toISOString()})}else editSession(r.key,r.a,r.b)}
+  renderTracks(true);renderTasks();renderTimer()}
+$("trackList").addEventListener("pointerup",tlRsEnd,true);$("trackList").addEventListener("pointercancel",tlRsEnd,true);
 // подсветка внутри блока дня: наводишь на сегмент, строку или тип в итогах — остальное приглушается
 {const clr=()=>{for(const el of document.querySelectorAll("#trackList .tday.hl"))el.classList.remove("hl");for(const el of document.querySelectorAll("#trackList .hit"))el.classList.remove("hit")};
  $("trackList").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const box=e.target.closest(".tday");clr();if(!box)return;
