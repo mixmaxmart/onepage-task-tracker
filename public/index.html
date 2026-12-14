@@ -1050,6 +1050,20 @@ a.mcard.past .mg:hover{background:var(--past-bg-h)}
 .task.trk .tredit .trdel.sure{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
 .task.trk .tredit .trdel .mico{color:currentColor}
 .trnote{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:2px;overflow-wrap:anywhere}
+.tllanes{cursor:crosshair;touch-action:pan-y}
+.tlsel{position:absolute;top:0;bottom:0;border-radius:4px;background:color-mix(in srgb,var(--fg) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 40%,transparent);pointer-events:none;z-index:2;font-size:11px;line-height:30px;padding:0 6px;white-space:nowrap;overflow:hidden;color:var(--fg);font-variant-numeric:tabular-nums}
+.tlpick{position:fixed;z-index:90;width:300px;max-width:calc(100vw - 16px);padding:6px;border-radius:12px;background:var(--raised);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.35);color:var(--fg);font-size:14px}
+.tlph{padding:6px 8px 4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tlpq{all:unset;box-sizing:border-box;width:100%;height:36px;padding:0 10px;margin:2px 0 4px;border-radius:8px;background:var(--fld);color:var(--fg);font:inherit;font-size:14px}
+.tlpq:focus{background:var(--fld-f)}.tlpq::placeholder{color:var(--faint)}
+.tlpl{display:flex;flex-direction:column;max-height:280px;overflow:auto}
+.tlpl button{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;min-width:0}
+.tlpl button.cur,.tlpl button:hover{background:var(--fld-f)}
+.tlpt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tlpp{color:var(--muted);font-size:13px;white-space:nowrap;flex:none}
+.tlpl .new{color:var(--fg)}.tlpplus{color:var(--muted);width:12px;text-align:center}
+.tlpe{margin:6px 10px 8px;color:var(--faint);font-size:13px}
+@media (max-width:520px){.tlpq{font-size:16px;height:40px}}
 .trplus{font-size:10px;color:var(--faint);vertical-align:4px}
 .dpop{position:fixed;z-index:90;width:252px;padding:10px;border-radius:12px;background:var(--raised);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.35);color:var(--fg);font-size:13px}
 .dph{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
@@ -1458,13 +1472,13 @@ function dayTimeline(k,items){if(!items.length)return "";const d0=new Date(k+"T0
   let ax="";for(let h=a;h<=b;h+=step)ax+=`<span class="${((h-a)/step)%2?"odd":""}" style="left:${(h-a)/n*100}%">${h===24?24:h%24}:00</span>`;
   const now=Date.now(),nowL=k===today&&now>d0+a*H&&now<d0+b*H?`<span class="tlnow" style="left:${pos(now)}%"></span>`:"";
   const used=new Set(segs.map(x=>x.ty));
-  return `<div class="tl" style="--h:${n}"><div class="tlax" aria-hidden="true">${ax}</div><div class="tllanes" style="height:${hgt}px">${segs.map(x=>{const L=pos(x.s),W=Math.max(pos(x.e)-L,.2);
+  return `<div class="tl" style="--h:${n}"><div class="tlax" aria-hidden="true">${ax}</div><div class="tllanes" style="height:${hgt}px" data-t0="${d0+a*H}" data-span="${n*H}" title="Drag across an empty spot to add a track">${segs.map(x=>{const L=pos(x.s),W=Math.max(pos(x.e)-L,.2);
     const tip=`${x.title}${x.project?" · "+x.project:""} · ${hmS(x.s)}–${x.run?"now":hmS(x.e)}${x.gran?" · Granola":""}`;
     return `<button type="button" class="tlseg ${x.ty}${x.gran?" gran":""}${x.run?" running":""}${trOpen===x.key?" on":""}" style="left:calc(${L}% + 1px);width:max(3px,calc(${W}% - 2px));top:${x.l*(lane+gap)}px" data-ty="${x.ty}" data-k="${esc(x.key)}" ${x.url?`data-url="${esc(x.url)}"`:`data-tlk="${esc(x.key)}"`} title="${esc(tip)}" aria-label="${esc(tip)}">${esc(x.title)}</button>`}).join("")}${nowL}</div>
     <div class="tlleg">${TL_TYPES.filter(([t])=>used.has(t)).map(([t,l])=>`<span data-ty="${t}" style="--c:var(--${t}-c)"><i></i>${l}<b>${fmtSpent(tlUnion(items.filter(x=>x.ty===t)))}</b></span>`).join("")}</div></div>`}
 const tlUnion=xs=>{const iv=xs.map(x=>[x.s,x.e]).sort((p,q)=>p[0]-q[0]);let sum=0,cs=0,ce=-Infinity;for(const [a,b] of iv){if(a>ce){if(ce>cs)sum+=ce-cs;cs=a;ce=b}else if(b>ce)ce=b}return (ce>cs?sum+ce-cs:sum)/60000};
 const tlType=t=>t==="call"||t==="design"||t==="review"||t==="research"?t:"other";
-function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")return;if(trOpen&&!force)return;// не сбивать открытую правку
+function renderTracks(force){const L=$("trackList");if(!L||curTab!=="tracks")return;if((trOpen||tlSel)&&!force)return;// не сбивать открытую правку
   const runs=tasks.filter(t=>t.timerAt&&st(t)!=="removed").sort((a,b)=>a.timerAt<b.timerAt?1:-1),byId=new Map(tasks.map(t=>[t.id,t])),days={},now=Date.now();
   for(const x of timeLog)if(x.start&&x.taskId)(days[x.date]||(days[x.date]=[])).push(x);
   for(const t of runs)days[dateOf(Date.parse(t.timerAt))]||(days[dateOf(Date.parse(t.timerAt))]=[]);
@@ -1520,6 +1534,45 @@ addEventListener("scroll",e=>{if(!e.target.closest?.(".dpop"))closeDP()},true);
 // Save/Cancel видны только когда в форме есть изменения; без изменений на их месте корзина
 const trDirty=f=>f&&f.classList.toggle("dirty",[...f.querySelectorAll("input[data-v]")].some(i=>i.value!==i.dataset.v));
 $("trackList").addEventListener("input",e=>trDirty(e.target.closest(".tredit")));
+// Новый трек с таймлайна: провести по пустому месту (или тапнуть — 30 минут), выбрать задачу или создать новую
+var tlSel=null;
+const snap5=ms=>Math.round(ms/3e5)*3e5,fmtR=(a,b)=>`${hmS(a)}–${hmS(b)} · ${fmtSpent((b-a)/6e4)}`;
+function tlMsAt(L,x){const r=L.getBoundingClientRect(),f=Math.min(1,Math.max(0,(x-r.left)/r.width));return +L.dataset.t0+f*+L.dataset.span}
+function tlRange(){const t0=+tlSel.L.dataset.t0,lim=Math.min(t0+ +tlSel.L.dataset.span,Date.now());let a=Math.min(tlSel.a,tlSel.b),b=Math.max(tlSel.a,tlSel.b);
+  if(b-a<3e5){a=tlSel.a;b=a+18e5}if(b>lim){a=Math.max(t0,a-(b-lim));b=lim}a=Math.max(t0,a);return [a,b]}
+function drawSel(){const {L,sel}=tlSel,t0=+L.dataset.t0,sp=+L.dataset.span,[a,b]=tlSel.done?tlRange():[Math.min(tlSel.a,tlSel.b),Math.max(tlSel.a,tlSel.b)];
+  sel.style.left=`calc(${(a-t0)/sp*100}% + 1px)`;sel.style.width=`max(3px,calc(${(b-a)/sp*100}% - 2px))`;sel.textContent=b-a>=6e5?fmtR(a,b).split(" · ")[0]:""}
+function closeTlPick(keep){document.querySelector(".tlpick")?.remove();if(!keep&&tlSel){tlSel.sel.remove();tlSel=null}}
+async function tlCreate(t,title){const [a,b]=tlRange(),min=r2((b-a)/6e4),d=new Date(a);closeTlPick();if(!db||!(b>a))return;
+  let id=t?.id;if(!t){const top=Math.min(0,...tasks.filter(isOpenSt).map(x=>x.order??500))-1;
+    try{const ref=await db.collection("tasks").add({title,done:false,status:"todo",addedBy:"max",source:"added manually",inbox:true,createdAt:new Date().toISOString(),order:top,tracked:min});id=ref.id}catch{return}}
+  const doc={taskId:id,title:t?.title||title,projectId:t?.projectId||null,project:t?.project||null,type:t?.type||null,estimate:t?.estimate||null,start:new Date(a).toISOString(),end:new Date(b).toISOString(),minutes:min,date:dateOf(a),addedBy:"max"};
+  const sid=d.toISOString().replace(/\D/g,"").slice(0,14)+"-"+String(id).replace(/[^\w-]/g,"").slice(0,24);
+  timeLog.push({...doc,_id:sid});db.collection("time").doc(sid).set(doc).catch(()=>{});
+  if(t&&countedS(doc,t.resetAt))bumpTracked(t.id,min);renderTracks(true);renderTasks()}
+function openTlPick(){const [a,b]=tlRange();tlSel.done=true;drawSel();const r=tlSel.sel.getBoundingClientRect();
+  const m=document.createElement("div");m.className="tlpick";m.setAttribute("role","dialog");
+  m.innerHTML=`<div class="tlph">${fmtR(a,b)}</div><input type="text" class="tlpq" placeholder="Find or create a task" autocomplete="off" aria-label="Task"><div class="tlpl" role="listbox"></div>`;
+  const q=m.querySelector(".tlpq"),list=m.querySelector(".tlpl");let opts=[],cur=0;
+  const draw=()=>{const v=q.value.trim().toLowerCase(),open=tasks.filter(t=>isOpenSt(t)&&st(t)!=="removed");
+    const hit=(v?open.filter(t=>(t.title+" "+(t.project||"")).toLowerCase().includes(v)):open).sort((x,y)=>(st(y)==="progress")-(st(x)==="progress")||(x.order??500)-(y.order??500)).slice(0,7);
+    opts=[...hit.map(t=>({t})),...(v?[{n:q.value.trim()}]:[])];cur=Math.min(cur,Math.max(0,opts.length-1));
+    list.innerHTML=opts.length?opts.map((o,i)=>`<button type="button" role="option" data-i="${i}" class="${i===cur?"cur":""}${o.n?" new":""}">${o.n?`<span class="tlpplus">+</span><span>Create “${esc(o.n)}”</span>`:`<span class="tlpt">${esc(o.t.title)}</span>${o.t.project?`<span class="tlpp">${esc(o.t.project)}</span>`:""}`}</button>`).join(""):`<p class="tlpe">No open tasks. Type a name to create one.</p>`};
+  const pick=i=>{const o=opts[i];if(!o)return;o.n?tlCreate(null,o.n):tlCreate(o.t)};
+  q.addEventListener("input",()=>{cur=0;draw()});
+  q.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();cur=(cur+(e.key==="ArrowDown"?1:-1)+opts.length)%Math.max(1,opts.length);draw()}else if(e.key==="Enter"){e.preventDefault();pick(cur)}else if(e.key==="Escape"){closeTlPick()}});
+  list.addEventListener("pointerdown",e=>e.preventDefault());list.addEventListener("click",e=>{const bt=e.target.closest("[data-i]");if(bt)pick(+bt.dataset.i)});
+  draw();document.body.appendChild(m);const w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px";m.style.top=(r.bottom+8+h<innerHeight?r.bottom+8:Math.max(8,r.top-8-h))+"px";
+  q.focus({preventScroll:true})}
+$("trackList").addEventListener("pointerdown",e=>{const L=e.target.closest(".tllanes");if(!L||e.target.closest(".tlseg")||e.button)return;closeTlPick();
+  const a=snap5(tlMsAt(L,e.clientX)),sel=document.createElement("div");sel.className="tlsel";L.appendChild(sel);
+  tlSel={L,a,b:a,sel,x0:e.clientX,y0:e.clientY,id:e.pointerId};L.setPointerCapture(e.pointerId);if(e.pointerType==="mouse")e.preventDefault();drawSel()});
+$("trackList").addEventListener("pointermove",e=>{if(!tlSel||tlSel.done||e.pointerId!==tlSel.id)return;tlSel.b=snap5(tlMsAt(tlSel.L,e.clientX));drawSel()});
+$("trackList").addEventListener("pointerup",e=>{if(!tlSel||tlSel.done||e.pointerId!==tlSel.id)return;openTlPick()});
+$("trackList").addEventListener("pointercancel",()=>{if(tlSel&&!tlSel.done)closeTlPick()});
+document.addEventListener("pointerdown",e=>{if(tlSel?.done&&!e.target.closest(".tlpick"))closeTlPick()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tlSel)closeTlPick()});
 // подсветка внутри блока дня: наводишь на сегмент, строку или тип в итогах — остальное приглушается
 {const clr=()=>{for(const el of document.querySelectorAll("#trackList .tday.hl"))el.classList.remove("hl");for(const el of document.querySelectorAll("#trackList .hit"))el.classList.remove("hit")};
  $("trackList").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const box=e.target.closest(".tday");clr();if(!box)return;
