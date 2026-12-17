@@ -31,3 +31,12 @@ Settings → Connectors → Add custom connector. Название «Дизай�
 
 ## Разработка
 `npm test` проверяет MCP-сервер на подменном Supabase.
+
+## Синк Google Calendar (gcal-sync)
+Edge function `supabase/functions/gcal-sync` раз в 5 минут (pg_cron, `supabase/gcal_sync.sql`) читает основной календарь и пишет:
+- `meta/meetings` — события от прошлого рабочего дня до +7 дней (пункты Granola `not_…` сохраняет);
+- `time/<start>-call-cal_<event id>` — трек по каждому закончившемуся звонку, если на это время ещё нет трека звонка.
+
+Настройка: Google Cloud OAuth client (Web application) с redirect URI `https://cnhuhipnxwfshnxrsouj.supabase.co/functions/v1/gcal-sync`,
+секреты функции `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`, затем один раз открыть
+`…/functions/v1/gcal-sync?connect=<private.gcal.connect_key>` и войти в Google. Состояние: `select * from private.gcal`.
