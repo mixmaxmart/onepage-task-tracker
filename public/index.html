@@ -789,6 +789,8 @@ body.dnd,body.dnd *{cursor:grabbing!important}
 .top .tpill .tpn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tpill .tpc{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;color:var(--tm);font-weight:500;font-size:13px}
 .tpill .tpe,.tpill .tce{color:var(--tm);opacity:.65;font-weight:400}
+.tpills[data-mode=side] .tpa{display:block;margin-top:2px}.tpills[data-mode=side] .tsep{display:none}
+.top .tpill .tpl,.top .tpill .tpe2{display:none}
 .tpill .tps{all:unset;flex:none;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--tm);cursor:pointer}
 .tpill .tps:hover{background:color-mix(in srgb,var(--tm) 18%,transparent)}
 .tpill button:focus-visible{outline:2px solid var(--accent)}
@@ -1656,7 +1658,11 @@ function stopTimer(id){const t=tasks.find(x=>x.id===id);if(!t||!t.timerAt||!db)r
 // В верхней строке на телефоне — только первая плашка и «+N».
 // Пауза: таймер остановлен сегодня, задача открыта — плашка остаётся серой с пометкой Paused.
 const isTodayIso=iso=>!!iso&&new Date(iso).toDateString()===new Date().toDateString();
-function pillHtml(t,more){const on=!!t.timerAt,ps=!on&&isTodayIso(t.pausedAt);return `<div class="tpill${on?"":" idle"}${ps?" paused":""}${on&&isOver(t)?" over":""}" data-tid="${esc(t.id)}" role="timer"><button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc"><span class="tdot" aria-hidden="true"></span>${on?`<span data-clock="${esc(t.id)}">${clockHtml(t)}</span>`:`<span>${fmtSpent(spentMin(t))||"0m"}${t.estimate?`<span class="tce"> / ${fmtSpent(t.estimate)}</span>`:""}${ps?`<span class="tce"> · Paused</span>`:""}</span>`}</span></button>${more?`<span class="tmore">+${more}</span>`:""}<button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="${on?"Pause":"Resume"} timer" title="${on?"Pause":"Resume"} timer">${tico(on?"stop":"play")}</button></div>`}
+// Плашка: крупно — время за сегодня (идёт), рядом серым — всего по задаче и оценка.
+const todaySpent=(t,at=Date.now())=>minOn(t,iso(new Date(at)));
+const pillTotal=t=>`<span class="tce tpa"><span class="tsep"> · </span>${fmtSpent(spentMin(t))||"0m"}${t.estimate?`<span class="tpe2"> / ${fmtSpent(t.estimate)}</span>`:""} total</span>`;
+const pillClock=t=>`<span class="tpd">${clockF(todaySpent(t))}</span><span class="tce tpl"> today</span>${pillTotal(t)}`;
+function pillHtml(t,more){const on=!!t.timerAt,ps=!on&&isTodayIso(t.pausedAt),td=todaySpent(t);return `<div class="tpill${on?"":" idle"}${ps?" paused":""}${on&&isOver(t)?" over":""}" data-tid="${esc(t.id)}" role="timer"><button type="button" class="tpt" data-goto="${esc(t.id)}" title="${esc(t.title)}"><span class="tpn">${esc(t.title)}</span><span class="tpc"><span class="tdot" aria-hidden="true"></span>${on?`<span data-pclock="${esc(t.id)}">${pillClock(t)}</span>`:`<span><span class="tpd">${fmtSpent(td)||"0m"}</span><span class="tce tpl"> today</span>${ps?`<span class="tce"> · Paused</span>`:""}${pillTotal(t)}</span>`}</span></button>${more?`<span class="tmore">+${more}</span>`:""}<button type="button" class="tps" data-timer="${esc(t.id)}" aria-label="${on?"Pause":"Resume"} timer" title="${on?"Pause":"Resume"} timer">${tico(on?"stop":"play")}</button></div>`}
 function renderTimer(){const runs=tasks.filter(x=>x.timerAt).sort((a,b)=>a.timerAt<b.timerAt?1:-1);let last=null;try{last=localStorage.getItem("radar.lastTimer")}catch{}
   if(runs[0]&&runs[0].id!==last){try{localStorage.setItem("radar.lastTimer",runs[0].id)}catch{}last=runs[0].id}
   const paused=tasks.filter(x=>!x.timerAt&&isOpenSt(x)&&isTodayIso(x.pausedAt)).sort((a,b)=>a.pausedAt<b.pausedAt?1:-1);
@@ -1664,7 +1670,7 @@ function renderTimer(){const runs=tasks.filter(x=>x.timerAt).sort((a,b)=>a.timer
   const all=[...runs,...paused,...(idle?[idle]:[])];
   for(const el of document.querySelectorAll(".tpills")){const top=el.dataset.mode==="top";
     el.classList.toggle("stack",!top&&all.length>1);el.innerHTML=!all.length?"":top?pillHtml(all[0],all.length-1):[...all].reverse().map(t=>pillHtml(t,0)).join("")}}
-setInterval(()=>{for(const t of tasks){if(!t.timerAt)continue;const h=clockHtml(t),ov=isOver(t);for(const el of document.querySelectorAll(`.tplay.on[data-timer="${CSS.escape(t.id)}"],.tpill[data-tid="${CSS.escape(t.id)}"]`))el.classList.toggle("over",ov);for(const el of document.querySelectorAll(`[data-clock="${CSS.escape(t.id)}"]`))if(el.innerHTML!==h)el.innerHTML=h}},1000);
+setInterval(()=>{for(const t of tasks){if(!t.timerAt)continue;const h=clockHtml(t),ov=isOver(t);for(const el of document.querySelectorAll(`.tplay.on[data-timer="${CSS.escape(t.id)}"],.tpill[data-tid="${CSS.escape(t.id)}"]`))el.classList.toggle("over",ov);for(const el of document.querySelectorAll(`[data-clock="${CSS.escape(t.id)}"]`))if(el.innerHTML!==h)el.innerHTML=h;const ph=pillClock(t);for(const el of document.querySelectorAll(`[data-pclock="${CSS.escape(t.id)}"]`))if(el.innerHTML!==ph)el.innerHTML=ph}},1000);
 // Тап по кнопке таймера на iPad: часы внутри кнопки перерисовываются каждую секунду, и click иногда уходит на строку задачи.
 // Запоминаем, на какой кнопке таймера начался тап, и засчитываем click по ней.
 let tDown=null;document.addEventListener("pointerdown",e=>{const b=e.target.closest("[data-timer]");tDown=b?{id:b.dataset.timer,x:e.clientX,y:e.clientY,at:Date.now()}:null},true);
@@ -2332,7 +2338,7 @@ function flushSoon(){cancelAnimationFrame(soonF);soonF=0;const fs=[...soonQ];soo
   const timer=setTimeout(()=>{$("stamp").textContent="Data hasn't loaded yet"},10000);
   db.collection("projects").onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);projects=s.docs.map(d=>({id:d.id,...d.data()}));soon(renderProjects)},()=>clearTimeout(timer));
   db.collection("tasks").onSnapshot(s=>{tasks=s.docs.map(d=>({id:d.id,...d.data()}));soon(renderTasks);soon(renderTimer)},()=>{});
-  db.collection("time").onSnapshot(s=>{timeLog=s.docs.map(d=>({...d.data(),_id:d.id}));soon(renderTasks);soon(renderTracks)},()=>{});
+  db.collection("time").onSnapshot(s=>{timeLog=s.docs.map(d=>({...d.data(),_id:d.id}));soon(renderTasks);soon(renderTracks);soon(renderTimer)},()=>{});
   db.doc("meta/meetings").onSnapshot(s=>{meetings=s.exists?(s.data().items||[]):[];soon(renderTasks)},()=>{});
   db.collection("backlog").onSnapshot(s=>{ideas=s.docs.map(d=>({id:d.id,...d.data()}));soon(renderBacklog)},()=>{});
   db.collection("plog").onSnapshot(s=>{plog=s.docs.map(d=>({id:d.id,...d.data()}));soon(renderProjects)},()=>{});
